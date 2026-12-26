@@ -21,7 +21,7 @@
       "watchface": true
     },
     "manifestVersion": 2,
-    "usesPermissions": [],s
+    "usesPermissions": [],
     "messageKeys": {
       "TimeFormat12H": 1,
       "DateFormatMDY": 2
