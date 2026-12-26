@@ -5,6 +5,7 @@ A symmetrical watchface inspired by a conceptual timepiece, implemented in C for
 ## Preview (`emery`)
 
 ![Rorschach watchface in 24h mode on Pebble Time 2](assets/rorschach_emery_24h.png)
+![Rorschach watchface in 24h mode with ink effect on Pebble Time 2](assets/rorschach_emery_24h_ink.png)
 ## How to Read the Time
 
 - **Hours:** Read the **upper-right** area.
