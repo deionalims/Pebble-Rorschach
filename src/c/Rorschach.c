@@ -374,6 +374,7 @@ static void prv_init(void) {
 static void prv_deinit(void) {
   battery_state_service_unsubscribe();
   tick_timer_service_unsubscribe();
+  app_message_deregister_callbacks();
   window_destroy(s_window);
 }
 
