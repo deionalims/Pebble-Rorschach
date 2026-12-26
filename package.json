@@ -20,6 +20,8 @@
     "watchapp": {
       "watchface": true
     },
+    "manifestVersion": 2,
+    "usesPermissions": [],s
     "messageKeys": {
       "TimeFormat12H": 1,
       "DateFormatMDY": 2
