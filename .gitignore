@@ -1,0 +1,16 @@
+# Build Pebble / SDK
+build/
+.pebble-sdk/
+
+# Captures de test locales (garde seulement celles que tu places dans assets/)
+shot_*.png
+
+# Dépendances JS / Clay
+node_modules/
+npm-debug.log*
+
+# OS / éditeurs
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

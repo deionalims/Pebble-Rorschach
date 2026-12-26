@@ -1,0 +1,25 @@
+#pragma once
+#include <pebble.h>
+
+#define RORSCHACH_BASE_WIDTH    200
+#define RORSCHACH_BASE_HEIGHT   200
+#define RORSCHACH_STROKE_WIDTH  16
+#define RORSCHACH_STROKE_RADIUS 8
+
+typedef struct {
+  int16_t v1;          // y1 (vertical), x1 (horizontal), x (rect)
+  int16_t v2;          // y2 (vertical), x2 (horizontal), y (rect)
+  int16_t c;           // x (vertical), y (horizontal)
+  int16_t w;           // width (rect)
+  int16_t h;           // height (rect)
+  bool is_vertical;
+  bool is_rectangle;
+} RorschachSegment;
+
+typedef struct {
+  const RorschachSegment *segments;
+  size_t count;
+} RorschachDigitData;
+
+void rorschach_draw_digit(GContext *ctx, GRect bounds, RorschachDigitData digit, bool is_hour);
+void rorschach_draw_centered_grid(GContext *ctx, GRect bounds, int16_t step);
