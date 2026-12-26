@@ -2,6 +2,10 @@
 
 Watchface symétrique inspirée d'un cadran conceptuel, adaptée en C pour l'écran **200×228 px** (`emery`).
 
+## Aperçu (`emery`)
+
+![Rorschach watchface en 24h sur Pebble Time 2](assets/rorschach_emery_24h.png)
+
 ## Fonctionnalités
 - Rendu segment par segment avec symétrie horizontale (`src/c/digits/`).
 - Date centrée en bas (`dd/MM/yyyy` ou `MM/dd/yyyy`) avec inversion des pixels au croisement des segments.
