@@ -1,21 +1,30 @@
 # Rorschach Watchface (Pebble Time 2 / emery)
 
-Watchface symétrique inspirée d'un cadran conceptuel, adaptée en C pour l'écran **200×228 px** (`emery`).
+A symmetrical watchface inspired by a conceptual timepiece, implemented in C for the **200×228 px** (`emery`) display[cite: 1].
 
-## Aperçu (`emery`)
+## Preview (`emery`)
 
-![Rorschach watchface en 24h sur Pebble Time 2](assets/rorschach_emery_24h.png)
+![Rorschach watchface in 24h mode on Pebble Time 2](assets/rorschach_emery_24h.png)[cite: 1]
 
-## Fonctionnalités
-- Rendu segment par segment avec symétrie horizontale (`src/c/digits/`).
-- Date centrée en bas (`dd/MM/yyyy` ou `MM/dd/yyyy`) avec inversion des pixels au croisement des segments.
-- Jauge de batterie en haut à droite (granularité de 10 %, vide à 0 %, plein à 100 %).
-- Options persistantes via `AppMessage` / Clay : mode d'affichage de l'heure (système, 12h, 24h) et format de date.
+## How to Read the Time
 
-## Tests CLI (émulateur `emery`)
+- **Hours:** Read the **upper-right** area.
+- **Minutes:** Read the **lower-left** area.
+- **Symmetry:** Everything else is mirrored symmetry, so you do not need to decode the opposite halves independently.
+
+## Features
+
+- Segment-by-segment rendering with horizontal symmetry (`src/c/digits/`)[cite: 1].
+- Bottom-centered date (`dd/MM/yyyy` or `MM/dd/yyyy`) with pixel inversion where segments overlap[cite: 1].
+- Top-right battery gauge (10% steps, empty at 0%, full at 100%)[cite: 1].
+- Persistent settings via `AppMessage` / Clay: time display mode (system, 12h, 24h) and date format[cite: 1].
+
+## CLI Testing (`emery` emulator)
+
 ```bash
 pebble build
 pebble install --emulator emery
 pebble emu-set-time --emulator emery 13:37:00
 pebble send-app-message --emulator emery --int 1=1 2=1
 pebble screenshot --emulator emery shot_1337_12h_mdy.png
+```[cite: 1]
