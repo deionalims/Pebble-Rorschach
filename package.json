@@ -6,6 +6,7 @@
     "pebble-watchface"
   ],
   "private": true,
+  "usesPermissions": [],
   "dependencies": {
     "pebble-clay": "^1.0.4"
   },
@@ -21,7 +22,6 @@
       "watchface": true
     },
     "manifestVersion": 2,
-    "usesPermissions": [],
     "messageKeys": {
       "TimeFormat12H": 1,
       "DateFormatMDY": 2
