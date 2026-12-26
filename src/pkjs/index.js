@@ -39,25 +39,3 @@ const clayConfig = [
 
 const clay = new Clay(clayConfig);
 
-Pebble.addEventListener('webviewclosed', function(e) {
-  if (!e || !e.response) {
-    return;
-  }
-  const dict = clay.getSettings(e.response);
-  const payload = {};
-
-  if (dict.TimeFormat12H !== undefined) {
-    payload.TimeFormat12H = parseInt(dict.TimeFormat12H, 10);
-  }
-  if (dict.DateFormatMDY !== undefined) {
-    payload.DateFormatMDY = parseInt(dict.DateFormatMDY, 10);
-  }
-
-  if (Object.keys(payload).length > 0) {
-    Pebble.sendAppMessage(payload, function() {
-      console.log('Clay settings sent:', JSON.stringify(payload));
-    }, function(err) {
-      console.log('Failed to send Clay settings:', JSON.stringify(err));
-    });
-  }
-});
