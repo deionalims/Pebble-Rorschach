@@ -1,33 +1,39 @@
 #include "number_base.h"
 
+static int16_t s_stroke_width = RORSCHACH_STROKE_WIDTH;
+
+void rorschach_set_stroke_width(int16_t width) {
+  s_stroke_width = width;
+}
+
 static void prv_draw_round_rect(GContext *ctx, int16_t x, int16_t y, int16_t w, int16_t h) {
-  graphics_fill_rect(ctx, GRect(x, y, w, h), RORSCHACH_STROKE_RADIUS, GCornersAll);
+  graphics_fill_rect(ctx, GRect(x, y, w, h), s_stroke_width / 2, GCornersAll);
 }
 
 static void prv_draw_h_stroke(GContext *ctx, int16_t x1, int16_t x2, int16_t y, int16_t offset_y) {
-  const int16_t half = RORSCHACH_STROKE_WIDTH / 2;
+  const int16_t half = s_stroke_width / 2;
   prv_draw_round_rect(
     ctx,
     x1 - half,
     offset_y + y - half,
-    (x2 - x1) + RORSCHACH_STROKE_WIDTH,
-    RORSCHACH_STROKE_WIDTH
+    (x2 - x1) + s_stroke_width,
+    s_stroke_width
   );
 }
 
 static void prv_draw_v_stroke(GContext *ctx, int16_t y1, int16_t y2, int16_t x, int16_t offset_y) {
-  const int16_t half = RORSCHACH_STROKE_WIDTH / 2;
+  const int16_t half = s_stroke_width / 2;
   prv_draw_round_rect(
     ctx,
     x - half,
     offset_y + y1 - half,
-    RORSCHACH_STROKE_WIDTH,
-    (y2 - y1) + RORSCHACH_STROKE_WIDTH
+    s_stroke_width,
+    (y2 - y1) + s_stroke_width
   );
 }
 
 static void prv_draw_rect_seg(GContext *ctx, int16_t x, int16_t y, int16_t w, int16_t h, int16_t offset_y) {
-  const int16_t half = RORSCHACH_STROKE_WIDTH / 2;
+  const int16_t half = s_stroke_width / 2;
   prv_draw_round_rect(
     ctx,
     x - half,

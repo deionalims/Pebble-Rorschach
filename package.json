@@ -1,6 +1,6 @@
 {
   "name": "Rorschach",
-  "author": "DEIONaLiMs",
+  "author": "FX OXEDA",
   "version": "1.0.0",
   "keywords": [
     "pebble-watchface"
@@ -22,10 +22,8 @@
     },
     "manifestVersion": 2,
     "usesPermissions": [],
-    "messageKeys": {
-      "TimeFormat12H": 1,
-      "DateFormatMDY": 2
-    },
+    "capabilities": ["configurable"],
+    "messageKeys": ["DateFormatMDY", "InkEffect"],
     "resources": {
       "media": []
     }

@@ -12,14 +12,9 @@
 #include "digits/seven.h"
 #include "digits/eight.h"
 #include "digits/nine.h"
+#include "ink_effect.h"
 
 #define DEBUG_GRID false
-
-typedef enum {
-  TIME_MODE_SYSTEM = 0,
-  TIME_MODE_12H = 1,
-  TIME_MODE_24H = 2,
-} TimeMode;
 
 typedef enum {
   DATE_FORMAT_DMY = 0, // dd/MM/yyyy
@@ -27,8 +22,8 @@ typedef enum {
 } DateFormatMode;
 
 enum {
-  KEY_TIME_MODE = 1,
   KEY_DATE_FORMAT = 2,
+  KEY_INK_EFFECT = 3,
 };
 
 static Window *s_window;
@@ -36,20 +31,12 @@ static Layer *s_canvas_layer;
 static struct tm s_current_time;
 static char s_date_buffer[16]; // "dd/MM/yyyy" + '\0'
 
-static TimeMode s_time_mode = TIME_MODE_SYSTEM;
 static DateFormatMode s_date_format = DATE_FORMAT_DMY;
 
-static int prv_get_display_hour(int hour_24) {
-  bool use_12h = false;
-  if (s_time_mode == TIME_MODE_12H) {
-    use_12h = true;
-  } else if (s_time_mode == TIME_MODE_24H) {
-    use_12h = false;
-  } else {
-    use_12h = !clock_is_24h_style();
-  }
+static bool s_ink_effect = true;
 
-  if (!use_12h) {
+static int prv_get_display_hour(int hour_24) {
+  if (clock_is_24h_style()) {
     return hour_24;
   }
   int h12 = hour_24 % 12;
@@ -285,28 +272,44 @@ static void prv_tick_handler(struct tm *tick_time, TimeUnits units_changed) {
 
 static void prv_inbox_received_handler(DictionaryIterator *iter, void *context) {
   (void)context;
-  Tuple *t_mode = dict_find(iter, KEY_TIME_MODE);
-  if (t_mode) {
-    int val = (int)t_mode->value->int32;
-    if (val >= TIME_MODE_SYSTEM && val <= TIME_MODE_24H) {
-      s_time_mode = (TimeMode)val;
-      persist_write_int(KEY_TIME_MODE, (int)s_time_mode);
-    }
-  }
-
   Tuple *t_date = dict_find(iter, KEY_DATE_FORMAT);
   if (t_date) {
-    int val = (int)t_date->value->int32;
+    int val = 0;
+    if (t_date->type == TUPLE_CSTRING) {
+      val = atoi(t_date->value->cstring);
+    } else {
+      val = (int)t_date->value->int32;
+    }
+    APP_LOG(APP_LOG_LEVEL_INFO, "DateFormatMDY=%d", val);
+    
+    if (t_date->type == TUPLE_INT || t_date->type == TUPLE_UINT) {
+      val = (int)t_date->value->int32;
+    } else if (t_date->type == TUPLE_CSTRING) {
+      val = atoi(t_date->value->cstring);
+    }
     if (val >= DATE_FORMAT_DMY && val <= DATE_FORMAT_MDY) {
       s_date_format = (DateFormatMode)val;
       persist_write_int(KEY_DATE_FORMAT, (int)s_date_format);
+      prv_update_date_buffer(&s_current_time);
+      if (s_canvas_layer) {
+        layer_mark_dirty(s_canvas_layer);
+      }
     }
   }
 
-  prv_update_date_buffer(&s_current_time);
-  if (s_canvas_layer) {
-    layer_mark_dirty(s_canvas_layer);
+  Tuple *t_ink = dict_find(iter, MESSAGE_KEY_InkEffect);
+  if (t_ink) {
+    s_ink_effect = t_ink->value->int32 != 0;
+    persist_write_bool(KEY_INK_EFFECT, s_ink_effect);
+    if (s_canvas_layer) {
+      layer_mark_dirty(s_canvas_layer);
+    }
   }
+}
+
+static void prv_inbox_dropped_handler(AppMessageResult reason, void *context) {
+  (void)context;
+  APP_LOG(APP_LOG_LEVEL_WARNING, "AppMessage inbox dropped: reason=%d", (int)reason);
 }
 
 static void prv_canvas_update_proc(Layer *layer, GContext *ctx) {
@@ -319,7 +322,13 @@ static void prv_canvas_update_proc(Layer *layer, GContext *ctx) {
   rorschach_draw_centered_grid(ctx, bounds, 10);
 #endif
 
+  // Thinner strokes with the ink effect, original width without it
+  rorschach_set_stroke_width(s_ink_effect ? 12 : 16);
   prv_draw_watch_face(ctx, bounds, &s_current_time);
+  if (s_ink_effect) {
+    rorschach_apply_ink_effect(ctx, bounds);
+  }
+
   prv_apply_inverted_date_overlay(ctx, bounds);
   prv_draw_battery_gauge(ctx, bounds);
 }
@@ -340,17 +349,15 @@ static void prv_window_unload(Window *window) {
 }
 
 static void prv_init(void) {
-  if (persist_exists(KEY_TIME_MODE)) {
-    int val = persist_read_int(KEY_TIME_MODE);
-    if (val >= TIME_MODE_SYSTEM && val <= TIME_MODE_24H) {
-      s_time_mode = (TimeMode)val;
-    }
-  }
   if (persist_exists(KEY_DATE_FORMAT)) {
     int val = persist_read_int(KEY_DATE_FORMAT);
     if (val >= DATE_FORMAT_DMY && val <= DATE_FORMAT_MDY) {
       s_date_format = (DateFormatMode)val;
     }
+  }
+
+  if (persist_exists(KEY_INK_EFFECT)) {
+    s_ink_effect = persist_read_bool(KEY_INK_EFFECT);
   }
 
   time_t now = time(NULL);
@@ -368,6 +375,7 @@ static void prv_init(void) {
   battery_state_service_subscribe(prv_battery_handler);
 
   app_message_register_inbox_received(prv_inbox_received_handler);
+  app_message_register_inbox_dropped(prv_inbox_dropped_handler);
   app_message_open(128, 128);
 }
 
