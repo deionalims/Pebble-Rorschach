@@ -24,3 +24,4 @@ typedef struct {
 void rorschach_draw_digit(GContext *ctx, GRect bounds, RorschachDigitData digit, bool is_hour);
 void rorschach_draw_centered_grid(GContext *ctx, GRect bounds, int16_t step);
 void rorschach_set_stroke_width(int16_t width);
+void rorschach_set_bold_layout(bool enabled);

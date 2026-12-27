@@ -1,9 +1,35 @@
 #include "number_base.h"
+#include "bold_layout.h"
 
 static int16_t s_stroke_width = RORSCHACH_STROKE_WIDTH;
+static bool s_bold_layout = false;
 
 void rorschach_set_stroke_width(int16_t width) {
   s_stroke_width = width;
+}
+
+void rorschach_set_bold_layout(bool enabled) {
+  s_bold_layout = enabled;
+}
+
+static RorschachSegment prv_to_bold_layout(RorschachSegment s, bool is_hour) {
+  if (s.is_rectangle) {
+    const int16_t x2 = rorschach_bold_x(s.v1 + s.w);
+    const int16_t y2 = rorschach_bold_y(s.v2 + s.h, is_hour);
+    s.v1 = rorschach_bold_x(s.v1);
+    s.v2 = rorschach_bold_y(s.v2, is_hour);
+    s.w = x2 - s.v1;
+    s.h = y2 - s.v2;
+  } else if (s.is_vertical) {
+    s.v1 = rorschach_bold_y(s.v1, is_hour);
+    s.v2 = rorschach_bold_y(s.v2, is_hour);
+    s.c = rorschach_bold_x(s.c);
+  } else {
+    s.v1 = rorschach_bold_x(s.v1);
+    s.v2 = rorschach_bold_x(s.v2);
+    s.c = rorschach_bold_y(s.c, is_hour);
+  }
+  return s;
 }
 
 static void prv_draw_round_rect(GContext *ctx, int16_t x, int16_t y, int16_t w, int16_t h) {
@@ -51,7 +77,9 @@ void rorschach_draw_digit(GContext *ctx, GRect bounds, RorschachDigitData digit,
   graphics_context_set_fill_color(ctx, GColorBlack);
 
   for (size_t i = 0; i < digit.count; i++) {
-    const RorschachSegment s = digit.segments[i];
+    const RorschachSegment s = s_bold_layout
+      ? prv_to_bold_layout(digit.segments[i], is_hour)
+      : digit.segments[i];
 
     if (s.is_rectangle) {
       prv_draw_rect_seg(ctx, s.v1, s.v2, s.w, s.h, offset_y);

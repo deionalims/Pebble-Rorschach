@@ -13,6 +13,7 @@
 #include "digits/eight.h"
 #include "digits/nine.h"
 #include "ink_effect.h"
+#include "bold_layout.h"
 
 #define DEBUG_GRID false
 
@@ -322,8 +323,9 @@ static void prv_canvas_update_proc(Layer *layer, GContext *ctx) {
   rorschach_draw_centered_grid(ctx, bounds, 10);
 #endif
 
-  // Thinner strokes with the ink effect, original width without it
-  rorschach_set_stroke_width(s_ink_effect ? 12 : 16);
+  // Thin strokes with the ink effect, thick strokes and their own layout without it
+  rorschach_set_stroke_width(s_ink_effect ? 12 : BOLD_STROKE_WIDTH);
+  rorschach_set_bold_layout(!s_ink_effect);
   prv_draw_watch_face(ctx, bounds, &s_current_time);
   if (s_ink_effect) {
     rorschach_apply_ink_effect(ctx, bounds);
