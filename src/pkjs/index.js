@@ -16,6 +16,16 @@ var clayConfig = [
         ]
       },
       {
+        type: 'select',
+        messageKey: 'Readability',
+        label: 'Readability',
+        defaultValue: '1',
+        options: [
+          { label: 'Easy', value: '0' },
+          { label: 'Hard', value: '1' }
+        ]
+      },
+      {
         type: 'toggle',
         messageKey: 'InkEffect',
         label: 'Ink effect',
