@@ -4,8 +4,13 @@ A symmetrical watchface inspired by a conceptual timepiece, implemented in C for
 
 ## Preview (`emery`)
 
-![Rorschach watchface in 24h mode on Pebble Time 2](assets/rorschach_emery_24h.png)
-![Rorschach watchface in 24h mode with ink effect on Pebble Time 2](assets/rorschach_emery_24h_ink.png)
+The same time, **22:49**, in both readability modes:
+
+| | Ink effect off | Ink effect on |
+| --- | --- | --- |
+| **Easy** | ![Easy mode at 22:49](assets/rorschach_emery_24h_easy.png) | ![Easy mode with ink effect at 22:49](assets/rorschach_emery_24h_easy_ink.png) |
+| **Hard** | ![Hard mode at 22:49](assets/rorschach_emery_24h.png) | ![Hard mode with ink effect at 22:49](assets/rorschach_emery_24h_ink.png) |
+
 ## How to Read the Time
 
 - **Hours:** Read the **upper-right** area.
@@ -22,7 +27,8 @@ A symmetrical watchface inspired by a conceptual timepiece, implemented in C for
 - Segment-by-segment rendering with horizontal symmetry (`src/c/digits/`).
 - Bottom-centered date (`dd/MM/yyyy` or `MM/dd/yyyy`) with pixel inversion where segments overlap.
 - Top-right battery gauge (10% steps, empty at 0%, full at 100%).
-- Persistent settings via `AppMessage` / Clay: time display mode (system, 12h, 24h) and date format.
+- 12h or 24h display, following the watch's own setting.
+- Persistent settings via `AppMessage` / Clay: date format, readability and ink effect.
 
 ## CLI Testing (`emery` emulator)
 
