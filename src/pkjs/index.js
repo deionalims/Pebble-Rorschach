@@ -1,35 +1,29 @@
-const Clay = require('pebble-clay');
+var Clay = require('pebble-clay');
 
-const clayConfig = [
+var clayConfig = [
   {
     type: 'section',
     items: [
-      {
-        type: 'heading',
-        defaultValue: 'Affichage'
-      },
+      { type: 'heading', defaultValue: 'Display' },
       {
         type: 'select',
         messageKey: 'DateFormatMDY',
-        label: 'Format de la date',
+        label: 'Date format',
         defaultValue: '0',
-          options: [
-            { label: 'dd/MM/yyyy', value: '0' },
-            { label: 'MM/dd/yyyy', value: '1' }
-          ]
+        options: [
+          { label: 'dd/MM/yyyy', value: '0' },
+          { label: 'MM/dd/yyyy', value: '1' }
+        ]
       },
       {
         type: 'toggle',
         messageKey: 'InkEffect',
-        label: "Effet d'encre",
+        label: 'Ink effect',
         defaultValue: true
       }
     ]
   },
-{
-  type: 'submit',
-  defaultValue: 'Enregistrer'
-}
+  { type: 'submit', defaultValue: 'Save' }
 ];
 
-const clay = new Clay(clayConfig);
+var clay = new Clay(clayConfig);
