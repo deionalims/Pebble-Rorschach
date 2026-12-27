@@ -12,6 +12,11 @@ A symmetrical watchface inspired by a conceptual timepiece, implemented in C for
 - **Minutes:** Read the **lower-left** area.
 - **Symmetry:** Everything else is mirrored symmetry, so you do not need to decode the opposite halves independently.
 
+## Readability
+
+- **Easy:** plain digits that never overlap.
+- **Hard** (default): strokes stretch into the neighbouring digits, and open ends that are close to each other join.
+
 ## Features
 
 - Segment-by-segment rendering with horizontal symmetry (`src/c/digits/`).
@@ -25,6 +30,14 @@ A symmetrical watchface inspired by a conceptual timepiece, implemented in C for
 pebble build
 pebble install --emulator emery
 pebble emu-set-time --emulator emery 13:37:00
-pebble send-app-message --emulator emery --int 1=1 2=1
-pebble screenshot --emulator emery shot_1337_12h_mdy.png
+pebble send-app-message --emulator emery --int 10000=1
+pebble screenshot --emulator emery shot_1337_mdy.png
+```
+
+Switch the date format (0 = dd/MM/yyyy, 1 = MM/dd/yyyy), the readability (0 = easy, 1 = hard) or the ink effect (0 = off, 1 = on):
+
+```bash
+pebble send-app-message --emulator emery --int 10000=0
+pebble send-app-message --emulator emery --int 10002=0
+pebble send-app-message --emulator emery --int 10001=0
 ```

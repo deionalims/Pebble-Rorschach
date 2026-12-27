@@ -23,7 +23,7 @@
     "manifestVersion": 2,
     "usesPermissions": [],
     "capabilities": ["configurable"],
-    "messageKeys": ["DateFormatMDY", "InkEffect"],
+    "messageKeys": ["DateFormatMDY", "InkEffect", "Readability"],
     "resources": {
       "media": []
     }

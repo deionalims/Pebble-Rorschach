@@ -14,6 +14,7 @@
 #include "digits/nine.h"
 #include "ink_effect.h"
 #include "bold_layout.h"
+#include "easy_digits.h"
 
 #define DEBUG_GRID false
 
@@ -22,9 +23,17 @@ typedef enum {
   DATE_FORMAT_MDY = 1, // MM/dd/yyyy
 } DateFormatMode;
 
+// How easy the time is to read. Same values as in src/pkjs/index.js.
+typedef enum {
+  READABILITY_EASY = 0,
+  READABILITY_HARD = 1,
+} Readability;
+
+// Keys of the settings saved on the watch. Messages use MESSAGE_KEY_... instead.
 enum {
   KEY_DATE_FORMAT = 2,
   KEY_INK_EFFECT = 3,
+  KEY_READABILITY = 4,
 };
 
 static Window *s_window;
@@ -35,6 +44,8 @@ static char s_date_buffer[16]; // "dd/MM/yyyy" + '\0'
 static DateFormatMode s_date_format = DATE_FORMAT_DMY;
 
 static bool s_ink_effect = true;
+
+static Readability s_readability = READABILITY_HARD;
 
 static int prv_get_display_hour(int hour_24) {
   if (clock_is_24h_style()) {
@@ -49,7 +60,8 @@ static void prv_update_date_buffer(const struct tm *t) {
   strftime(s_date_buffer, sizeof(s_date_buffer), fmt, t);
 }
 
-static void prv_draw_watch_face(GContext *ctx, GRect bounds, const struct tm *t) {
+// Hard mode: hand-drawn digits, with variants depending on their neighbour
+static void prv_draw_hard_time(GContext *ctx, GRect bounds, const struct tm *t) {
   const int display_hour = prv_get_display_hour(t->tm_hour);
   const int hour_left = display_hour / 10;
   const int hour_right = display_hour % 10;
@@ -83,28 +95,32 @@ static void prv_draw_watch_face(GContext *ctx, GRect bounds, const struct tm *t)
     &five_minute_right, &six_minute_right, &seven_minute_right, &eight_minute_right, &nine_minute_right
   };
 
-  if (hour_left >= 0 && hour_left < 3) {
-    rorschach_draw_digit(ctx, bounds, *HOURS_LEFT[hour_left], true);
-  }
-  if (hour_right >= 0 && hour_right < 10) {
-    const RorschachDigitData *hr = (hour_left == 1) ? HOURS_RIGHT_LONG[hour_right] : HOURS_RIGHT[hour_right];
-    rorschach_draw_digit(ctx, bounds, *hr, true);
-  }
-
-  if (minute_left != 2) {
-    if (minute_left >= 0 && minute_left < 6) {
-      const RorschachDigitData *ml = (minute_right == 1) ? MINUTES_LEFT_LONG[minute_left] : MINUTES_LEFT[minute_left];
-      rorschach_draw_digit(ctx, bounds, *ml, false);
-    }
+  const RorschachDigitData *minutes_left;
+  if (minute_left == 2 && (minute_right == 4 || minute_right == 7)) {
+    minutes_left = &two_minute_left_bis;
   } else {
-    const RorschachDigitData *ml = (minute_right == 4 || minute_right == 7)
-      ? &two_minute_left_bis
-      : ((minute_right == 1) ? &two_minute_left_long : &two_minute_left);
-    rorschach_draw_digit(ctx, bounds, *ml, false);
+    minutes_left = (minute_right == 1) ? MINUTES_LEFT_LONG[minute_left] : MINUTES_LEFT[minute_left];
   }
 
-  if (minute_right >= 0 && minute_right < 10) {
-    rorschach_draw_digit(ctx, bounds, *MINUTES_RIGHT[minute_right], false);
+  const RorschachDigitData *const digits[] = {
+    HOURS_LEFT[hour_left],
+    (hour_left == 1) ? HOURS_RIGHT_LONG[hour_right] : HOURS_RIGHT[hour_right],
+    minutes_left,
+    MINUTES_RIGHT[minute_right],
+  };
+  static const bool IS_HOUR[] = { true, true, false, false };
+
+  for (size_t i = 0; i < ARRAY_LENGTH(digits); i++) {
+    rorschach_draw_digit(ctx, bounds, *digits[i], IS_HOUR[i]);
+  }
+  rorschach_join_open_ends(ctx, bounds, digits, IS_HOUR, ARRAY_LENGTH(digits));
+}
+
+static void prv_draw_watch_face(GContext *ctx, GRect bounds, const struct tm *t) {
+  if (s_readability == READABILITY_EASY) {
+    rorschach_draw_easy_time(ctx, bounds, prv_get_display_hour(t->tm_hour), t->tm_min);
+  } else {
+    prv_draw_hard_time(ctx, bounds, t);
   }
 }
 
@@ -271,23 +287,16 @@ static void prv_tick_handler(struct tm *tick_time, TimeUnits units_changed) {
   }
 }
 
+// The settings page sends lists as strings, the pebble command can send integers
+static int prv_tuple_to_int(const Tuple *t) {
+  return (t->type == TUPLE_CSTRING) ? atoi(t->value->cstring) : (int)t->value->int32;
+}
+
 static void prv_inbox_received_handler(DictionaryIterator *iter, void *context) {
   (void)context;
-  Tuple *t_date = dict_find(iter, KEY_DATE_FORMAT);
+  Tuple *t_date = dict_find(iter, MESSAGE_KEY_DateFormatMDY);
   if (t_date) {
-    int val = 0;
-    if (t_date->type == TUPLE_CSTRING) {
-      val = atoi(t_date->value->cstring);
-    } else {
-      val = (int)t_date->value->int32;
-    }
-    APP_LOG(APP_LOG_LEVEL_INFO, "DateFormatMDY=%d", val);
-    
-    if (t_date->type == TUPLE_INT || t_date->type == TUPLE_UINT) {
-      val = (int)t_date->value->int32;
-    } else if (t_date->type == TUPLE_CSTRING) {
-      val = atoi(t_date->value->cstring);
-    }
+    const int val = prv_tuple_to_int(t_date);
     if (val >= DATE_FORMAT_DMY && val <= DATE_FORMAT_MDY) {
       s_date_format = (DateFormatMode)val;
       persist_write_int(KEY_DATE_FORMAT, (int)s_date_format);
@@ -304,6 +313,18 @@ static void prv_inbox_received_handler(DictionaryIterator *iter, void *context) 
     persist_write_bool(KEY_INK_EFFECT, s_ink_effect);
     if (s_canvas_layer) {
       layer_mark_dirty(s_canvas_layer);
+    }
+  }
+
+  Tuple *t_readability = dict_find(iter, MESSAGE_KEY_Readability);
+  if (t_readability) {
+    const int val = prv_tuple_to_int(t_readability);
+    if (val >= READABILITY_EASY && val <= READABILITY_HARD) {
+      s_readability = (Readability)val;
+      persist_write_int(KEY_READABILITY, val);
+      if (s_canvas_layer) {
+        layer_mark_dirty(s_canvas_layer);
+      }
     }
   }
 }
@@ -360,6 +381,13 @@ static void prv_init(void) {
 
   if (persist_exists(KEY_INK_EFFECT)) {
     s_ink_effect = persist_read_bool(KEY_INK_EFFECT);
+  }
+
+  if (persist_exists(KEY_READABILITY)) {
+    const int val = persist_read_int(KEY_READABILITY);
+    if (val >= READABILITY_EASY && val <= READABILITY_HARD) {
+      s_readability = (Readability)val;
+    }
   }
 
   time_t now = time(NULL);
