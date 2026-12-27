@@ -1,5 +1,6 @@
 # Build Pebble / SDK
 build/
+.lock-waf*
 .pebble-sdk/
 
 # Captures de test locales (garde seulement celles que tu places dans assets/)
