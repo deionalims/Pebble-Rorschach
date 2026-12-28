@@ -22,7 +22,8 @@ typedef struct {
 } RorschachDigitData;
 
 void rorschach_draw_digit(GContext *ctx, GRect bounds, RorschachDigitData digit, bool is_hour);
-// Joins the open ends of different digits when they are close to each other
+// Joins the open ends of different digits when they are close to each other, and the vertical
+// open ends of the outer column with the stroke they point at
 void rorschach_join_open_ends(GContext *ctx, GRect bounds, const RorschachDigitData *const *digits,
                               const bool *is_hour, size_t count);
 // Draws a rounded box around the line or area from (x1, y1) to (x2, y2), and its reflection
