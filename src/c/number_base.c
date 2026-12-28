@@ -129,12 +129,15 @@ void rorschach_draw_digit(GContext *ctx, GRect bounds, RorschachDigitData digit,
 // 20 is the distance between two neighbouring strokes.
 #define JOIN_DISTANCE 20
 #define MAX_OPEN_ENDS 40
+// Outermost column of the left half, in digits/ coordinates
+#define OUTER_X 10
 
 typedef struct {
   int16_t x, y;
   size_t digit;
   bool is_hour;
   bool is_vertical;  // end of a vertical stroke
+  bool is_start;     // top end of a vertical stroke, or v1 end of a horizontal one
 } OpenEnd;
 
 // Hours are drawn in the right half: this gives the x of their reflection on the left,
@@ -152,6 +155,44 @@ static bool prv_segment_contains(const RorschachSegment *s, bool is_hour, int16_
     return sx == s->c && y >= s->v1 && y <= s->v2;
   }
   return y == s->c && sx >= s->v1 && sx <= s->v2;
+}
+
+// Draws the link between two points given in the left half, and its reflection
+static void prv_draw_join(GContext *ctx, GRect bounds, int16_t xa, int16_t ya, bool a_is_hour,
+                          int16_t xb, int16_t yb, bool b_is_hour) {
+  if (s_bold_layout) {
+    xa = rorschach_bold_x(xa);
+    xb = rorschach_bold_x(xb);
+    ya = rorschach_bold_y(ya, a_is_hour);
+    yb = rorschach_bold_y(yb, b_is_hour);
+  }
+  rorschach_draw_box(ctx, bounds,
+                     (xa < xb) ? xa : xb, (ya < yb) ? ya : yb,
+                     (xa < xb) ? xb : xa, (ya < yb) ? yb : ya);
+}
+
+// In the outer column, a vertical open end also joins the horizontal stroke or the block it
+// points at across the hours and the minutes, e.g. the left stroke of the 4 with the 8 in 08:40.
+// The other columns are left alone: joining both strokes of the 4 would close it.
+static void prv_join_outer_end(GContext *ctx, GRect bounds, const RorschachDigitData *const *digits,
+                               const bool *is_hour, size_t count, const OpenEnd *end) {
+  if (!end->is_vertical || end->x != OUTER_X) {
+    return;
+  }
+  const int16_t target_y = end->y + (end->is_start ? -JOIN_DISTANCE : JOIN_DISTANCE);
+  for (size_t d = 0; d < count; d++) {
+    if (is_hour[d] == end->is_hour) {
+      continue;
+    }
+    for (size_t i = 0; i < digits[d]->count; i++) {
+      const RorschachSegment *s = &digits[d]->segments[i];
+      if ((s->is_rectangle || !s->is_vertical) &&
+          prv_segment_contains(s, is_hour[d], end->x, target_y)) {
+        prv_draw_join(ctx, bounds, end->x, end->y, end->is_hour, end->x, target_y, is_hour[d]);
+        return;
+      }
+    }
+  }
 }
 
 void rorschach_join_open_ends(GContext *ctx, GRect bounds, const RorschachDigitData *const *digits,
@@ -179,13 +220,15 @@ void rorschach_join_open_ends(GContext *ctx, GRect bounds, const RorschachDigitD
           }
         }
         if (is_open && end_count < MAX_OPEN_ENDS) {
-          ends[end_count++] = (OpenEnd){ x, y, d, is_hour[d], s->is_vertical };
+          ends[end_count++] = (OpenEnd){ x, y, d, is_hour[d], s->is_vertical, side == 0 };
         }
       }
     }
   }
 
   for (size_t a = 0; a < end_count; a++) {
+    prv_join_outer_end(ctx, bounds, digits, is_hour, count, &ends[a]);
+
     for (size_t b = a + 1; b < end_count; b++) {
       const int16_t dx = abs(ends[a].x - ends[b].x);
       const int16_t dy = abs(ends[a].y - ends[b].y);
@@ -197,17 +240,13 @@ void rorschach_join_open_ends(GContext *ctx, GRect bounds, const RorschachDigitD
       if (ends[a].is_hour != ends[b].is_hour && ends[a].is_vertical == ends[b].is_vertical) {
         continue;
       }
-
-      int16_t xa = ends[a].x, ya = ends[a].y, xb = ends[b].x, yb = ends[b].y;
-      if (s_bold_layout) {
-        xa = rorschach_bold_x(xa);
-        xb = rorschach_bold_x(xb);
-        ya = rorschach_bold_y(ya, ends[a].is_hour);
-        yb = rorschach_bold_y(yb, ends[b].is_hour);
+      // Two vertical strokes side by side stay apart, e.g. the two 4s in 08:44
+      if (ends[a].is_vertical && ends[b].is_vertical) {
+        continue;
       }
-      rorschach_draw_box(ctx, bounds,
-                         (xa < xb) ? xa : xb, (ya < yb) ? ya : yb,
-                         (xa < xb) ? xb : xa, (ya < yb) ? yb : ya);
+
+      prv_draw_join(ctx, bounds, ends[a].x, ends[a].y, ends[a].is_hour,
+                    ends[b].x, ends[b].y, ends[b].is_hour);
     }
   }
 }
