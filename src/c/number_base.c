@@ -12,116 +12,37 @@ void rorschach_set_bold_layout(bool enabled) {
   s_bold_layout = enabled;
 }
 
-static RorschachSegment prv_to_bold_layout(RorschachSegment s, bool is_hour) {
-  if (s.is_rectangle) {
-    const int16_t x2 = rorschach_bold_x(s.v1 + s.w);
-    const int16_t y2 = rorschach_bold_y(s.v2 + s.h, is_hour);
-    s.v1 = rorschach_bold_x(s.v1);
-    s.v2 = rorschach_bold_y(s.v2, is_hour);
-    s.w = x2 - s.v1;
-    s.h = y2 - s.v2;
-  } else if (s.is_vertical) {
-    s.v1 = rorschach_bold_y(s.v1, is_hour);
-    s.v2 = rorschach_bold_y(s.v2, is_hour);
-    s.c = rorschach_bold_x(s.c);
-  } else {
-    s.v1 = rorschach_bold_x(s.v1);
-    s.v2 = rorschach_bold_x(s.v2);
-    s.c = rorschach_bold_y(s.c, is_hour);
-  }
-  return s;
+static Stroke prv_to_bold_layout(Stroke s, bool is_hour) {
+  return (Stroke){
+    rorschach_bold_x(s.x1), rorschach_bold_y(s.y1, is_hour),
+    rorschach_bold_x(s.x2), rorschach_bold_y(s.y2, is_hour)
+  };
 }
 
-static void prv_draw_round_rect(GContext *ctx, int16_t x, int16_t y, int16_t w, int16_t h) {
-  graphics_fill_rect(ctx, GRect(x, y, w, h), s_stroke_width / 2, GCornersAll);
-}
-
-static void prv_draw_h_stroke(GContext *ctx, int16_t x1, int16_t x2, int16_t y, int16_t offset_y) {
+static void prv_draw_stroke(GContext *ctx, GRect bounds, Stroke s) {
   const int16_t half = s_stroke_width / 2;
-  prv_draw_round_rect(
-    ctx,
-    x1 - half,
-    offset_y + y - half,
-    (x2 - x1) + s_stroke_width,
-    s_stroke_width
-  );
-}
-
-static void prv_draw_v_stroke(GContext *ctx, int16_t y1, int16_t y2, int16_t x, int16_t offset_y) {
-  const int16_t half = s_stroke_width / 2;
-  prv_draw_round_rect(
-    ctx,
-    x - half,
-    offset_y + y1 - half,
-    s_stroke_width,
-    (y2 - y1) + s_stroke_width
-  );
-}
-
-static void prv_draw_rect_seg(GContext *ctx, int16_t x, int16_t y, int16_t w, int16_t h, int16_t offset_y) {
-  const int16_t half = s_stroke_width / 2;
-  prv_draw_round_rect(
-    ctx,
-    x - half,
-    offset_y + y - half,
-    w + 2 * half,
-    h + 2 * half
-  );
-}
-
-void rorschach_draw_box(GContext *ctx, GRect bounds, int16_t x1, int16_t y1, int16_t x2, int16_t y2) {
   const int16_t offset_y = (bounds.size.h - RORSCHACH_BASE_HEIGHT) / 2;
+  const GRect box = GRect(
+    s.x1 - half,
+    s.y1 - half + offset_y,
+    (s.x2 - s.x1) + s_stroke_width,
+    (s.y2 - s.y1) + s_stroke_width
+  );
   graphics_context_set_fill_color(ctx, GColorBlack);
-  prv_draw_rect_seg(ctx, x1, y1, x2 - x1, y2 - y1, offset_y);
-  prv_draw_rect_seg(ctx, bounds.size.w - x2, y1, x2 - x1, y2 - y1, offset_y);
+  graphics_fill_rect(ctx, box, half, GCornersAll);
 }
 
-void rorschach_draw_digit(GContext *ctx, GRect bounds, RorschachDigitData digit, bool is_hour) {
-  const int16_t w = bounds.size.w;                                  // 200 sur emery
-  const int16_t cx = w / 2;                                         // 100 sur emery
-  const int16_t offset_y = (bounds.size.h - RORSCHACH_BASE_HEIGHT) / 2; // +14 px sur emery
+void draw_stroke_and_reflection(GContext *ctx, GRect bounds, Stroke s) {
+  const int16_t w = bounds.size.w;
+  const Stroke reflection = {w - s.x2, s.y1, w - s.x1, s.y2};
+  prv_draw_stroke(ctx, bounds, s);
+  prv_draw_stroke(ctx, bounds, reflection);
+}
 
-  graphics_context_set_fill_color(ctx, GColorBlack);
-
-  for (size_t i = 0; i < digit.count; i++) {
-    const RorschachSegment s = s_bold_layout
-      ? prv_to_bold_layout(digit.segments[i], is_hour)
-      : digit.segments[i];
-
-    if (s.is_rectangle) {
-      prv_draw_rect_seg(ctx, s.v1, s.v2, s.w, s.h, offset_y);
-      if (is_hour) {
-        prv_draw_rect_seg(ctx, cx - (s.v1 - cx) - s.w, s.v2, s.w, s.h, offset_y);
-      } else {
-        prv_draw_rect_seg(ctx, cx + (cx - s.v1 - s.w), s.v2, s.w, s.h, offset_y);
-      }
-    } else if (s.is_vertical) {
-      prv_draw_v_stroke(ctx, s.v1, s.v2, s.c, offset_y);
-      if (is_hour) {
-        prv_draw_v_stroke(ctx, s.v1, s.v2, cx - (s.c - cx), offset_y);
-      } else {
-        prv_draw_v_stroke(ctx, s.v1, s.v2, cx + (cx - s.c), offset_y);
-      }
-    } else {
-      prv_draw_h_stroke(ctx, s.v1, s.v2, s.c, offset_y);
-      if (is_hour) {
-        prv_draw_h_stroke(
-          ctx,
-          cx - (s.v1 - cx) - (s.v2 - s.v1),
-          cx - (s.v2 - cx) + (s.v2 - s.v1),
-          s.c,
-          offset_y
-        );
-      } else {
-        prv_draw_h_stroke(
-          ctx,
-          w - s.v1 - (s.v2 - s.v1),
-          w - s.v2 + (s.v2 - s.v1),
-          s.c,
-          offset_y
-        );
-      }
-    }
+void rorschach_draw_digit(GContext *ctx, GRect bounds, const Digit *digit, bool is_hour) {
+  for (size_t i = 0; i < digit->count; i++) {
+    const Stroke s = digit->strokes[i];
+    draw_stroke_and_reflection(ctx, bounds, s_bold_layout ? prv_to_bold_layout(s, is_hour) : s);
   }
 }
 
@@ -137,7 +58,7 @@ typedef struct {
   size_t digit;
   bool is_hour;
   bool is_vertical;  // end of a vertical stroke
-  bool is_start;     // top end of a vertical stroke, or v1 end of a horizontal one
+  bool is_start;     // top end of a vertical stroke, or first end of a horizontal one
 } OpenEnd;
 
 // Hours are drawn in the right half: this gives the x of their reflection on the left,
@@ -146,15 +67,18 @@ static int16_t prv_to_left_half(int16_t x, bool is_hour) {
   return is_hour ? RORSCHACH_BASE_WIDTH - x : x;
 }
 
-static bool prv_segment_contains(const RorschachSegment *s, bool is_hour, int16_t x, int16_t y) {
-  const int16_t sx = prv_to_left_half(x, is_hour);
-  if (s->is_rectangle) {
-    return sx >= s->v1 && sx <= s->v1 + s->w && y >= s->v2 && y <= s->v2 + s->h;
-  }
-  if (s->is_vertical) {
-    return sx == s->c && y >= s->v1 && y <= s->v2;
-  }
-  return y == s->c && sx >= s->v1 && sx <= s->v2;
+static bool prv_is_vertical(const Stroke *s) {
+  return s->x1 == s->x2;
+}
+
+static bool prv_is_block(const Stroke *s) {
+  return s->x1 != s->x2 && s->y1 != s->y2;
+}
+
+// Is this point of the left half on the stroke?
+static bool prv_stroke_contains(const Stroke *s, bool is_hour, int16_t x, int16_t y) {
+  const int16_t stroke_x = prv_to_left_half(x, is_hour);
+  return stroke_x >= s->x1 && stroke_x <= s->x2 && y >= s->y1 && y <= s->y2;
 }
 
 // Draws the link between two points given in the left half, and its reflection
@@ -166,15 +90,16 @@ static void prv_draw_join(GContext *ctx, GRect bounds, int16_t xa, int16_t ya, b
     ya = rorschach_bold_y(ya, a_is_hour);
     yb = rorschach_bold_y(yb, b_is_hour);
   }
-  rorschach_draw_box(ctx, bounds,
-                     (xa < xb) ? xa : xb, (ya < yb) ? ya : yb,
-                     (xa < xb) ? xb : xa, (ya < yb) ? yb : ya);
+  draw_stroke_and_reflection(ctx, bounds, (Stroke){
+    (xa < xb) ? xa : xb, (ya < yb) ? ya : yb,
+    (xa < xb) ? xb : xa, (ya < yb) ? yb : ya
+  });
 }
 
 // In the outer column, a vertical open end also joins the horizontal stroke or the block it
 // points at across the hours and the minutes, e.g. the left stroke of the 4 with the 8 in 08:40.
 // The other columns are left alone: joining both strokes of the 4 would close it.
-static void prv_join_outer_end(GContext *ctx, GRect bounds, const RorschachDigitData *const *digits,
+static void prv_join_outer_end(GContext *ctx, GRect bounds, const Digit *const *digits,
                                const bool *is_hour, size_t count, const OpenEnd *end) {
   if (!end->is_vertical || end->x != OUTER_X) {
     return;
@@ -185,9 +110,9 @@ static void prv_join_outer_end(GContext *ctx, GRect bounds, const RorschachDigit
       continue;
     }
     for (size_t i = 0; i < digits[d]->count; i++) {
-      const RorschachSegment *s = &digits[d]->segments[i];
-      if ((s->is_rectangle || !s->is_vertical) &&
-          prv_segment_contains(s, is_hour[d], end->x, target_y)) {
+      const Stroke *s = &digits[d]->strokes[i];
+      if (!prv_is_vertical(s) &&
+          prv_stroke_contains(s, is_hour[d], end->x, target_y)) {
         prv_draw_join(ctx, bounds, end->x, end->y, end->is_hour, end->x, target_y, is_hour[d]);
         return;
       }
@@ -195,7 +120,7 @@ static void prv_join_outer_end(GContext *ctx, GRect bounds, const RorschachDigit
   }
 }
 
-void rorschach_join_open_ends(GContext *ctx, GRect bounds, const RorschachDigitData *const *digits,
+void rorschach_join_open_ends(GContext *ctx, GRect bounds, const Digit *const *digits,
                               const bool *is_hour, size_t count) {
   OpenEnd ends[MAX_OPEN_ENDS];
   size_t end_count = 0;
@@ -203,24 +128,23 @@ void rorschach_join_open_ends(GContext *ctx, GRect bounds, const RorschachDigitD
   // An end is open when no other stroke, of any digit, goes through it
   for (size_t d = 0; d < count; d++) {
     for (size_t i = 0; i < digits[d]->count; i++) {
-      const RorschachSegment *s = &digits[d]->segments[i];
-      if (s->is_rectangle) {
+      const Stroke *s = &digits[d]->strokes[i];
+      if (prv_is_block(s)) {
         continue;
       }
       for (int side = 0; side < 2; side++) {
-        const int16_t v = (side == 0) ? s->v1 : s->v2;
-        const int16_t x = prv_to_left_half(s->is_vertical ? s->c : v, is_hour[d]);
-        const int16_t y = s->is_vertical ? v : s->c;
+        const int16_t x = prv_to_left_half((side == 0) ? s->x1 : s->x2, is_hour[d]);
+        const int16_t y = (side == 0) ? s->y1 : s->y2;
 
         bool is_open = true;
         for (size_t d2 = 0; d2 < count && is_open; d2++) {
           for (size_t i2 = 0; i2 < digits[d2]->count && is_open; i2++) {
-            const RorschachSegment *other = &digits[d2]->segments[i2];
-            is_open = (other == s) || !prv_segment_contains(other, is_hour[d2], x, y);
+            const Stroke *other = &digits[d2]->strokes[i2];
+            is_open = (other == s) || !prv_stroke_contains(other, is_hour[d2], x, y);
           }
         }
         if (is_open && end_count < MAX_OPEN_ENDS) {
-          ends[end_count++] = (OpenEnd){ x, y, d, is_hour[d], s->is_vertical, side == 0 };
+          ends[end_count++] = (OpenEnd){ x, y, d, is_hour[d], prv_is_vertical(s), side == 0 };
         }
       }
     }

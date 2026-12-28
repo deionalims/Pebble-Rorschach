@@ -68,41 +68,41 @@ static void prv_draw_hard_time(GContext *ctx, GRect bounds, const struct tm *t) 
   const int minute_left = t->tm_min / 10;
   const int minute_right = t->tm_min % 10;
 
-  static const RorschachDigitData *const HOURS_LEFT[3] = {
+  static const Digit *const HOURS_LEFT[3] = {
     &zero_hour_left, &one_hour_left, &two_hour_left
   };
 
-  static const RorschachDigitData *const HOURS_RIGHT[10] = {
+  static const Digit *const HOURS_RIGHT[10] = {
     &zero_hour_right, &one_hour_right, &two_hour_right, &three_hour_right, &four_hour_right,
     &five_hour_right, &six_hour_right, &seven_hour_right, &eight_hour_right, &nine_hour_right
   };
-  static const RorschachDigitData *const HOURS_RIGHT_LONG[10] = {
+  static const Digit *const HOURS_RIGHT_LONG[10] = {
     &zero_hour_right_long, &one_hour_right, &two_hour_right_long, &three_hour_right_long, &four_hour_right_long,
     &five_hour_right_long, &six_hour_right_long, &seven_hour_right_long, &eight_hour_right_long, &nine_hour_right_long
   };
 
-  static const RorschachDigitData *const MINUTES_LEFT[6] = {
+  static const Digit *const MINUTES_LEFT[6] = {
     &zero_minute_left, &one_minute_left, &two_minute_left,
     &three_minute_left, &four_minute_left, &five_minute_left
   };
-  static const RorschachDigitData *const MINUTES_LEFT_LONG[6] = {
+  static const Digit *const MINUTES_LEFT_LONG[6] = {
     &zero_minute_left_long, &one_minute_left, &two_minute_left_long,
     &three_minute_left_long, &four_minute_left_long, &five_minute_left_long
   };
 
-  static const RorschachDigitData *const MINUTES_RIGHT[10] = {
+  static const Digit *const MINUTES_RIGHT[10] = {
     &zero_minute_right, &one_minute_right, &two_minute_right, &three_minute_right, &four_minute_right,
     &five_minute_right, &six_minute_right, &seven_minute_right, &eight_minute_right, &nine_minute_right
   };
 
-  const RorschachDigitData *minutes_left;
+  const Digit *minutes_left;
   if (minute_left == 2 && (minute_right == 4 || minute_right == 7)) {
     minutes_left = &two_minute_left_bis;
   } else {
     minutes_left = (minute_right == 1) ? MINUTES_LEFT_LONG[minute_left] : MINUTES_LEFT[minute_left];
   }
 
-  const RorschachDigitData *const digits[] = {
+  const Digit *const digits[] = {
     HOURS_LEFT[hour_left],
     (hour_left == 1) ? HOURS_RIGHT_LONG[hour_right] : HOURS_RIGHT[hour_right],
     minutes_left,
@@ -111,7 +111,7 @@ static void prv_draw_hard_time(GContext *ctx, GRect bounds, const struct tm *t) 
   static const bool IS_HOUR[] = { true, true, false, false };
 
   for (size_t i = 0; i < ARRAY_LENGTH(digits); i++) {
-    rorschach_draw_digit(ctx, bounds, *digits[i], IS_HOUR[i]);
+    rorschach_draw_digit(ctx, bounds, digits[i], IS_HOUR[i]);
   }
   rorschach_join_open_ends(ctx, bounds, digits, IS_HOUR, ARRAY_LENGTH(digits));
 }

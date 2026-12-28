@@ -1,38 +1,38 @@
 #pragma once
 #include "../number_base.h"
 
-static const RorschachSegment FOUR_HOUR_RIGHT_SEGMENTS[] = {
-  {30, 70, 160, 0, 0, true, false},
-  {160, 190, 70, 0, 0, false, false},
-  {40, 110, 190, 0, 0, true, false},
+static const Stroke FOUR_HOUR_RIGHT_STROKES[] = {
+  {160, 30, 160, 70},
+  {160, 70, 190, 70},
+  {190, 40, 190, 110},
 };
 
-static const RorschachSegment FOUR_HOUR_RIGHT_LONG_SEGMENTS[] = {
-  {20, 70, 130, 0, 0, true, false},
-  {130, 160, 70, 0, 0, false, false},
-  {40, 110, 160, 0, 0, true, false},
+static const Stroke FOUR_HOUR_RIGHT_LONG_STROKES[] = {
+  {130, 20, 130, 70},
+  {130, 70, 160, 70},
+  {160, 40, 160, 110},
 };
 
-static const RorschachSegment FOUR_MINUTE_LEFT_SEGMENTS[] = {
-  {110, 140, 10, 0, 0, true, false},
-  {10, 60, 140, 0, 0, false, false},
-  {110, 170, 40, 0, 0, true, false},
+static const Stroke FOUR_MINUTE_LEFT_STROKES[] = {
+  {10, 110, 10, 140},
+  {10, 140, 60, 140},
+  {40, 110, 40, 170},
 };
 
-static const RorschachSegment FOUR_MINUTE_LEFT_LONG_SEGMENTS[] = {
-  {90, 140, 40, 0, 0, true, false},
-  {40, 70, 140, 0, 0, false, false},
-  {110, 180, 70, 0, 0, true, false},
+static const Stroke FOUR_MINUTE_LEFT_LONG_STROKES[] = {
+  {40, 90, 40, 140},
+  {40, 140, 70, 140},
+  {70, 110, 70, 180},
 };
 
-static const RorschachSegment FOUR_MINUTE_RIGHT_SEGMENTS[] = {
-  {110, 150, 60, 0, 0, true, false},
-  {60, 100, 150, 0, 0, false, false},
-  {110, 190, 90, 0, 0, true, false},
+static const Stroke FOUR_MINUTE_RIGHT_STROKES[] = {
+  {60, 110, 60, 150},
+  {60, 150, 100, 150},
+  {90, 110, 90, 190},
 };
 
-static const RorschachDigitData four_hour_right = { FOUR_HOUR_RIGHT_SEGMENTS, ARRAY_LENGTH(FOUR_HOUR_RIGHT_SEGMENTS) };
-static const RorschachDigitData four_hour_right_long = { FOUR_HOUR_RIGHT_LONG_SEGMENTS, ARRAY_LENGTH(FOUR_HOUR_RIGHT_LONG_SEGMENTS) };
-static const RorschachDigitData four_minute_left = { FOUR_MINUTE_LEFT_SEGMENTS, ARRAY_LENGTH(FOUR_MINUTE_LEFT_SEGMENTS) };
-static const RorschachDigitData four_minute_left_long = { FOUR_MINUTE_LEFT_LONG_SEGMENTS, ARRAY_LENGTH(FOUR_MINUTE_LEFT_LONG_SEGMENTS) };
-static const RorschachDigitData four_minute_right = { FOUR_MINUTE_RIGHT_SEGMENTS, ARRAY_LENGTH(FOUR_MINUTE_RIGHT_SEGMENTS) };
+static const Digit four_hour_right = { FOUR_HOUR_RIGHT_STROKES, ARRAY_LENGTH(FOUR_HOUR_RIGHT_STROKES) };
+static const Digit four_hour_right_long = { FOUR_HOUR_RIGHT_LONG_STROKES, ARRAY_LENGTH(FOUR_HOUR_RIGHT_LONG_STROKES) };
+static const Digit four_minute_left = { FOUR_MINUTE_LEFT_STROKES, ARRAY_LENGTH(FOUR_MINUTE_LEFT_STROKES) };
+static const Digit four_minute_left_long = { FOUR_MINUTE_LEFT_LONG_STROKES, ARRAY_LENGTH(FOUR_MINUTE_LEFT_LONG_STROKES) };
+static const Digit four_minute_right = { FOUR_MINUTE_RIGHT_STROKES, ARRAY_LENGTH(FOUR_MINUTE_RIGHT_STROKES) };

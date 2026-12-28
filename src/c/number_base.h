@@ -6,28 +6,27 @@
 #define RORSCHACH_STROKE_WIDTH  16
 #define RORSCHACH_STROKE_RADIUS 8
 
+// A stroke goes from its top left corner (x1, y1) to its bottom right corner (x2, y2):
+//   same x      = vertical line
+//   same y      = horizontal line
+//   both differ = filled block
+// These are the coordinates of the middle of the line: the thickness is added when drawing.
 typedef struct {
-  int16_t v1;          // y1 (vertical), x1 (horizontal), x (rect)
-  int16_t v2;          // y2 (vertical), x2 (horizontal), y (rect)
-  int16_t c;           // x (vertical), y (horizontal)
-  int16_t w;           // width (rect)
-  int16_t h;           // height (rect)
-  bool is_vertical;
-  bool is_rectangle;
-} RorschachSegment;
+  int16_t x1, y1, x2, y2;
+} Stroke;
 
 typedef struct {
-  const RorschachSegment *segments;
+  const Stroke *strokes;
   size_t count;
-} RorschachDigitData;
+} Digit;
 
-void rorschach_draw_digit(GContext *ctx, GRect bounds, RorschachDigitData digit, bool is_hour);
+void rorschach_draw_digit(GContext *ctx, GRect bounds, const Digit *digit, bool is_hour);
 // Joins the open ends of different digits when they are close to each other, and the vertical
 // open ends of the outer column with the stroke they point at
-void rorschach_join_open_ends(GContext *ctx, GRect bounds, const RorschachDigitData *const *digits,
+void rorschach_join_open_ends(GContext *ctx, GRect bounds, const Digit *const *digits,
                               const bool *is_hour, size_t count);
-// Draws a rounded box around the line or area from (x1, y1) to (x2, y2), and its reflection
-void rorschach_draw_box(GContext *ctx, GRect bounds, int16_t x1, int16_t y1, int16_t x2, int16_t y2);
+// Every stroke is drawn twice, to make the picture symmetrical
+void draw_stroke_and_reflection(GContext *ctx, GRect bounds, Stroke stroke);
 void rorschach_draw_centered_grid(GContext *ctx, GRect bounds, int16_t step);
 void rorschach_set_stroke_width(int16_t width);
 void rorschach_set_bold_layout(bool enabled);

@@ -1,24 +1,24 @@
 #pragma once
 #include "../number_base.h"
 
-static const RorschachSegment SIX_HOUR_RIGHT_SEGMENTS[] = {
-  {160, 190, 30, 0, 0, false, false},
-  {30, 90, 160, 0, 0, true, false},
-  {160, 60, 0, 30, 30, false, true},
+static const Stroke SIX_HOUR_RIGHT_STROKES[] = {
+  {160, 30, 190, 30},
+  {160, 30, 160, 90},
+  {160, 60, 190, 90},
 };
 
-static const RorschachSegment SIX_HOUR_RIGHT_LONG_SEGMENTS[] = {
-  {130, 190, 30, 0, 0, false, false},
-  {30, 90, 130, 0, 0, true, false},
-  {130, 60, 0, 30, 30, false, true},
+static const Stroke SIX_HOUR_RIGHT_LONG_STROKES[] = {
+  {130, 30, 190, 30},
+  {130, 30, 130, 90},
+  {130, 60, 160, 90},
 };
 
-static const RorschachSegment SIX_MINUTE_RIGHT_SEGMENTS[] = {
-  {60, 100, 110, 0, 0, false, false},
-  {110, 180, 60, 0, 0, true, false},
-  {60, 150, 0, 30, 30, false, true},
+static const Stroke SIX_MINUTE_RIGHT_STROKES[] = {
+  {60, 110, 100, 110},
+  {60, 110, 60, 180},
+  {60, 150, 90, 180},
 };
 
-static const RorschachDigitData six_hour_right = { SIX_HOUR_RIGHT_SEGMENTS, ARRAY_LENGTH(SIX_HOUR_RIGHT_SEGMENTS) };
-static const RorschachDigitData six_hour_right_long = { SIX_HOUR_RIGHT_LONG_SEGMENTS, ARRAY_LENGTH(SIX_HOUR_RIGHT_LONG_SEGMENTS) };
-static const RorschachDigitData six_minute_right = { SIX_MINUTE_RIGHT_SEGMENTS, ARRAY_LENGTH(SIX_MINUTE_RIGHT_SEGMENTS) };
+static const Digit six_hour_right = { SIX_HOUR_RIGHT_STROKES, ARRAY_LENGTH(SIX_HOUR_RIGHT_STROKES) };
+static const Digit six_hour_right_long = { SIX_HOUR_RIGHT_LONG_STROKES, ARRAY_LENGTH(SIX_HOUR_RIGHT_LONG_STROKES) };
+static const Digit six_minute_right = { SIX_MINUTE_RIGHT_STROKES, ARRAY_LENGTH(SIX_MINUTE_RIGHT_STROKES) };

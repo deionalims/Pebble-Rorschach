@@ -38,16 +38,17 @@ static void prv_draw_digit(GContext *ctx, GRect bounds, int digit, int16_t origi
                            const int16_t *cols, const int16_t *rows) {
   if (digit == 1) {
     const int16_t x = origin_x + (cols[L] + cols[R]) / 2;
-    rorschach_draw_box(ctx, bounds, x, rows[T], x, rows[B]);
+    draw_stroke_and_reflection(ctx, bounds, (Stroke){x, rows[T], x, rows[B]});
     return;
   }
 
   const EasyDigit *d = &EASY_DIGITS[digit];
   for (int i = 0; i < d->count; i++) {
     const EasyStroke s = d->strokes[i];
-    rorschach_draw_box(ctx, bounds,
-                       origin_x + cols[s.col1], rows[s.row1],
-                       origin_x + cols[s.col2], rows[s.row2]);
+    draw_stroke_and_reflection(ctx, bounds, (Stroke){
+      origin_x + cols[s.col1], rows[s.row1],
+      origin_x + cols[s.col2], rows[s.row2]
+    });
   }
 }
 
