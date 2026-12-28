@@ -1,5 +1,5 @@
-#include "easy_digits.h"
-#include "number_base.h"
+#include "easy_time.h"
+#include "strokes.h"
 
 enum { L, R };     // columns: left, right
 enum { T, M, B };  // rows: top, middle, bottom
@@ -52,7 +52,7 @@ static void prv_draw_digit(GContext *ctx, GRect bounds, int digit, int16_t origi
   }
 }
 
-void rorschach_draw_easy_time(GContext *ctx, GRect bounds, int hour, int minute) {
+void draw_easy_time(GContext *ctx, GRect bounds, int hour, int minute) {
   // Hours are read in the right half, minutes in the left half
   const int16_t half = bounds.size.w / 2;
   prv_draw_digit(ctx, bounds, hour / 10, half, TENS_X, HOUR_Y);

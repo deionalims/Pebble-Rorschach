@@ -1,50 +1,5 @@
-#include "number_base.h"
+#include "join_strokes.h"
 #include "bold_layout.h"
-
-static int16_t s_stroke_width = RORSCHACH_STROKE_WIDTH;
-static bool s_bold_layout = false;
-
-void rorschach_set_stroke_width(int16_t width) {
-  s_stroke_width = width;
-}
-
-void rorschach_set_bold_layout(bool enabled) {
-  s_bold_layout = enabled;
-}
-
-static Stroke prv_to_bold_layout(Stroke s, bool is_hour) {
-  return (Stroke){
-    rorschach_bold_x(s.x1), rorschach_bold_y(s.y1, is_hour),
-    rorschach_bold_x(s.x2), rorschach_bold_y(s.y2, is_hour)
-  };
-}
-
-static void prv_draw_stroke(GContext *ctx, GRect bounds, Stroke s) {
-  const int16_t half = s_stroke_width / 2;
-  const int16_t offset_y = (bounds.size.h - RORSCHACH_BASE_HEIGHT) / 2;
-  const GRect box = GRect(
-    s.x1 - half,
-    s.y1 - half + offset_y,
-    (s.x2 - s.x1) + s_stroke_width,
-    (s.y2 - s.y1) + s_stroke_width
-  );
-  graphics_context_set_fill_color(ctx, GColorBlack);
-  graphics_fill_rect(ctx, box, half, GCornersAll);
-}
-
-void draw_stroke_and_reflection(GContext *ctx, GRect bounds, Stroke s) {
-  const int16_t w = bounds.size.w;
-  const Stroke reflection = {w - s.x2, s.y1, w - s.x1, s.y2};
-  prv_draw_stroke(ctx, bounds, s);
-  prv_draw_stroke(ctx, bounds, reflection);
-}
-
-void rorschach_draw_digit(GContext *ctx, GRect bounds, const Digit *digit, bool is_hour) {
-  for (size_t i = 0; i < digit->count; i++) {
-    const Stroke s = digit->strokes[i];
-    draw_stroke_and_reflection(ctx, bounds, s_bold_layout ? prv_to_bold_layout(s, is_hour) : s);
-  }
-}
 
 // Longest distance between two open ends that get joined, in digits/ coordinates.
 // 20 is the distance between two neighbouring strokes.
@@ -64,7 +19,7 @@ typedef struct {
 // Hours are drawn in the right half: this gives the x of their reflection on the left,
 // so that all the digits can be compared in the same half.
 static int16_t prv_to_left_half(int16_t x, bool is_hour) {
-  return is_hour ? RORSCHACH_BASE_WIDTH - x : x;
+  return is_hour ? DRAWING_WIDTH - x : x;
 }
 
 static bool prv_is_vertical(const Stroke *s) {
@@ -84,15 +39,11 @@ static bool prv_stroke_contains(const Stroke *s, bool is_hour, int16_t x, int16_
 // Draws the link between two points given in the left half, and its reflection
 static void prv_draw_join(GContext *ctx, GRect bounds, int16_t xa, int16_t ya, bool a_is_hour,
                           int16_t xb, int16_t yb, bool b_is_hour) {
-  if (s_bold_layout) {
-    xa = rorschach_bold_x(xa);
-    xb = rorschach_bold_x(xb);
-    ya = rorschach_bold_y(ya, a_is_hour);
-    yb = rorschach_bold_y(yb, b_is_hour);
-  }
+  const GPoint a = apply_layout(GPoint(xa, ya), a_is_hour);
+  const GPoint b = apply_layout(GPoint(xb, yb), b_is_hour);
   draw_stroke_and_reflection(ctx, bounds, (Stroke){
-    (xa < xb) ? xa : xb, (ya < yb) ? ya : yb,
-    (xa < xb) ? xb : xa, (ya < yb) ? yb : ya
+    (a.x < b.x) ? a.x : b.x, (a.y < b.y) ? a.y : b.y,
+    (a.x < b.x) ? b.x : a.x, (a.y < b.y) ? b.y : a.y
   });
 }
 
@@ -120,7 +71,7 @@ static void prv_join_outer_end(GContext *ctx, GRect bounds, const Digit *const *
   }
 }
 
-void rorschach_join_open_ends(GContext *ctx, GRect bounds, const Digit *const *digits,
+void join_open_ends(GContext *ctx, GRect bounds, const Digit *const *digits,
                               const bool *is_hour, size_t count) {
   OpenEnd ends[MAX_OPEN_ENDS];
   size_t end_count = 0;
@@ -173,36 +124,4 @@ void rorschach_join_open_ends(GContext *ctx, GRect bounds, const Digit *const *d
                     ends[b].x, ends[b].y, ends[b].is_hour);
     }
   }
-}
-
-void rorschach_draw_centered_grid(GContext *ctx, GRect bounds, int16_t step) {
-  const int16_t w = bounds.size.w;
-  const int16_t h = bounds.size.h;
-  const int16_t cx = w / 2;
-  const int16_t cy = h / 2;
-
-  graphics_context_set_stroke_color(ctx, GColorLightGray);
-  graphics_context_set_stroke_width(ctx, 1);
-
-  for (int16_t dx = step; cx - dx >= 0 || cx + dx < w; dx += step) {
-    if (cx - dx >= 0) {
-      graphics_draw_line(ctx, GPoint(cx - dx, 0), GPoint(cx - dx, h - 1));
-    }
-    if (cx + dx < w) {
-      graphics_draw_line(ctx, GPoint(cx + dx, 0), GPoint(cx + dx, h - 1));
-    }
-  }
-
-  for (int16_t dy = step; cy - dy >= 0 || cy + dy < h; dy += step) {
-    if (cy - dy >= 0) {
-      graphics_draw_line(ctx, GPoint(0, cy - dy), GPoint(w - 1, cy - dy));
-    }
-    if (cy + dy < h) {
-      graphics_draw_line(ctx, GPoint(0, cy + dy), GPoint(w - 1, cy + dy));
-    }
-  }
-
-  graphics_context_set_stroke_color(ctx, GColorRed);
-  graphics_draw_line(ctx, GPoint(cx, 0), GPoint(cx, h - 1));
-  graphics_draw_line(ctx, GPoint(0, cy), GPoint(w - 1, cy));
 }

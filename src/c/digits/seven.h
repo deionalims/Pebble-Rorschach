@@ -1,5 +1,5 @@
 #pragma once
-#include "../number_base.h"
+#include "digit.h"
 
 static const Stroke SEVEN_HOUR_RIGHT_STROKES[] = {
   {140, 30, 180, 30},

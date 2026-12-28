@@ -5,7 +5,7 @@
 #define INK_RADIUS    6    // bigger = rounder, strokes merge more
 #define INK_THRESHOLD 76   // out of 169 (13 x 13); lower = thicker fluid
 
-void rorschach_apply_ink_effect(GContext *ctx, GRect bounds) {
+void apply_ink_effect(GContext *ctx, GRect bounds) {
   const int w = bounds.size.w;
   const int h = bounds.size.h;
 
