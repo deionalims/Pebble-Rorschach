@@ -1,127 +1,161 @@
 #include "join_strokes.h"
 #include "bold_layout.h"
 
-// Longest distance between two open ends that get joined, in digits/ coordinates.
-// 20 is the distance between two neighbouring strokes.
-#define JOIN_DISTANCE 20
-#define MAX_OPEN_ENDS 40
-// Outermost column of the left half, in digits/ coordinates
-#define OUTER_X 10
+// How the digits join:
+//  1. Two open ends of different digits join when they are close, e.g. 22:49.
+//     Vertical strokes that are side by side stay apart, e.g. the two 4s in 08:44.
+//     The hours and the minutes only join where a vertical stroke meets a horizontal one,
+//     so 02:20 stays apart.
+//  2. In the outer column, a vertical open end also joins the hour or minute stroke it points at,
+//     even if that stroke has no open end there, e.g. the 4 and the 8 in 08:40.
+//
+// All the coordinates below are those of the files in digits/. The picture is symmetrical,
+// so the hours are compared with the minutes in the left half, where the minutes are drawn.
 
+#define JOIN_DISTANCE 20  // distance between two neighbouring strokes
+#define OUTER_X 10        // outer column of the left half
+#define MAX_OPEN_ENDS 40  // 4 digits x 5 strokes x 2 ends
+
+// The end of a stroke that touches no other stroke
 typedef struct {
-  int16_t x, y;
-  size_t digit;
-  bool is_hour;
-  bool is_vertical;  // end of a vertical stroke
-  bool is_start;     // top end of a vertical stroke, or first end of a horizontal one
+  GPoint point;
+  const PlacedDigit *digit;
+  bool is_vertical;  // belongs to a vertical stroke
+  bool is_top;       // top end of a vertical stroke
 } OpenEnd;
 
-// Hours are drawn in the right half: this gives the x of their reflection on the left,
-// so that all the digits can be compared in the same half.
-static int16_t prv_to_left_half(int16_t x, bool is_hour) {
-  return is_hour ? DRAWING_WIDTH - x : x;
+// ---- Strokes ----
+
+static bool prv_is_vertical(const Stroke *stroke) {
+  return stroke->x1 == stroke->x2;
 }
 
-static bool prv_is_vertical(const Stroke *s) {
-  return s->x1 == s->x2;
+static bool prv_is_block(const Stroke *stroke) {
+  return stroke->x1 != stroke->x2 && stroke->y1 != stroke->y2;
 }
 
-static bool prv_is_block(const Stroke *s) {
-  return s->x1 != s->x2 && s->y1 != s->y2;
+static Stroke prv_to_left_half(Stroke s, bool is_hour) {
+  return is_hour ? (Stroke){DRAWING_WIDTH - s.x2, s.y1, DRAWING_WIDTH - s.x1, s.y2} : s;
 }
 
-// Is this point of the left half on the stroke?
-static bool prv_stroke_contains(const Stroke *s, bool is_hour, int16_t x, int16_t y) {
-  const int16_t stroke_x = prv_to_left_half(x, is_hour);
-  return stroke_x >= s->x1 && stroke_x <= s->x2 && y >= s->y1 && y <= s->y2;
+static bool prv_contains(const Stroke *stroke, GPoint point) {
+  return point.x >= stroke->x1 && point.x <= stroke->x2 &&
+         point.y >= stroke->y1 && point.y <= stroke->y2;
 }
 
-// Draws the link between two points given in the left half, and its reflection
-static void prv_draw_join(GContext *ctx, GRect bounds, int16_t xa, int16_t ya, bool a_is_hour,
-                          int16_t xb, int16_t yb, bool b_is_hour) {
-  const GPoint a = apply_layout(GPoint(xa, ya), a_is_hour);
-  const GPoint b = apply_layout(GPoint(xb, yb), b_is_hour);
+// ---- Finding the open ends ----
+
+static bool prv_is_open(GPoint point, const Stroke *own_stroke,
+                        const PlacedDigit *digits, size_t digit_count) {
+  for (size_t d = 0; d < digit_count; d++) {
+    const Digit *digit = digits[d].digit;
+    for (size_t i = 0; i < digit->count; i++) {
+      const Stroke other = prv_to_left_half(digit->strokes[i], digits[d].is_hour);
+      if (&digit->strokes[i] != own_stroke && prv_contains(&other, point)) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+static size_t prv_find_open_ends(OpenEnd *ends, const PlacedDigit *digits, size_t digit_count) {
+  size_t end_count = 0;
+  for (size_t d = 0; d < digit_count; d++) {
+    const Digit *digit = digits[d].digit;
+    for (size_t i = 0; i < digit->count; i++) {
+      const Stroke stroke = prv_to_left_half(digit->strokes[i], digits[d].is_hour);
+      if (prv_is_block(&stroke)) {
+        continue;
+      }
+      const GPoint points[] = { GPoint(stroke.x1, stroke.y1), GPoint(stroke.x2, stroke.y2) };
+      for (size_t p = 0; p < ARRAY_LENGTH(points); p++) {
+        if (end_count < MAX_OPEN_ENDS &&
+            prv_is_open(points[p], &digit->strokes[i], digits, digit_count)) {
+          const bool is_vertical = prv_is_vertical(&stroke);
+          ends[end_count++] = (OpenEnd){
+            .point = points[p],
+            .digit = &digits[d],
+            .is_vertical = is_vertical,
+            .is_top = is_vertical && p == 0,
+          };
+        }
+      }
+    }
+  }
+  return end_count;
+}
+
+// ---- Joining ----
+
+static void prv_draw_join(GContext *ctx, GRect bounds, GPoint a, bool a_is_hour,
+                          GPoint b, bool b_is_hour) {
+  a = apply_layout(a, a_is_hour);
+  b = apply_layout(b, b_is_hour);
   draw_stroke_and_reflection(ctx, bounds, (Stroke){
     (a.x < b.x) ? a.x : b.x, (a.y < b.y) ? a.y : b.y,
     (a.x < b.x) ? b.x : a.x, (a.y < b.y) ? b.y : a.y
   });
 }
 
-// In the outer column, a vertical open end also joins the horizontal stroke or the block it
-// points at across the hours and the minutes, e.g. the left stroke of the 4 with the 8 in 08:40.
-// The other columns are left alone: joining both strokes of the 4 would close it.
-static void prv_join_outer_end(GContext *ctx, GRect bounds, const Digit *const *digits,
-                               const bool *is_hour, size_t count, const OpenEnd *end) {
-  if (!end->is_vertical || end->x != OUTER_X) {
+static bool prv_are_close(const OpenEnd *a, const OpenEnd *b) {
+  const int16_t dx = abs(a->point.x - b->point.x);
+  const int16_t dy = abs(a->point.y - b->point.y);
+  return (dx == 0 && dy <= JOIN_DISTANCE) || (dy == 0 && dx <= JOIN_DISTANCE);
+}
+
+// Rule 1
+static bool prv_can_join(const OpenEnd *a, const OpenEnd *b) {
+  if (a->digit == b->digit || !prv_are_close(a, b)) {
+    return false;
+  }
+  const bool is_hour_with_minute = a->digit->is_hour != b->digit->is_hour;
+  if (is_hour_with_minute) {
+    return a->is_vertical != b->is_vertical;
+  }
+  const bool are_side_by_side = a->is_vertical && b->is_vertical;
+  return !are_side_by_side;
+}
+
+// Rule 2
+static void prv_join_outer_end(GContext *ctx, GRect bounds, const OpenEnd *end,
+                               const PlacedDigit *digits, size_t digit_count) {
+  if (!end->is_vertical || end->point.x != OUTER_X) {
     return;
   }
-  const int16_t target_y = end->y + (end->is_start ? -JOIN_DISTANCE : JOIN_DISTANCE);
-  for (size_t d = 0; d < count; d++) {
-    if (is_hour[d] == end->is_hour) {
+  const bool is_hour = end->digit->is_hour;
+  const GPoint target = GPoint(
+    end->point.x,
+    end->point.y + (end->is_top ? -JOIN_DISTANCE : JOIN_DISTANCE)
+  );
+  for (size_t d = 0; d < digit_count; d++) {
+    if (digits[d].is_hour == is_hour) {
       continue;
     }
-    for (size_t i = 0; i < digits[d]->count; i++) {
-      const Stroke *s = &digits[d]->strokes[i];
-      if (!prv_is_vertical(s) &&
-          prv_stroke_contains(s, is_hour[d], end->x, target_y)) {
-        prv_draw_join(ctx, bounds, end->x, end->y, end->is_hour, end->x, target_y, is_hour[d]);
+    const Digit *digit = digits[d].digit;
+    for (size_t i = 0; i < digit->count; i++) {
+      const Stroke stroke = prv_to_left_half(digit->strokes[i], digits[d].is_hour);
+      if (!prv_is_vertical(&stroke) && prv_contains(&stroke, target)) {
+        prv_draw_join(ctx, bounds, end->point, is_hour, target, !is_hour);
         return;
       }
     }
   }
 }
 
-void join_open_ends(GContext *ctx, GRect bounds, const Digit *const *digits,
-                              const bool *is_hour, size_t count) {
+void join_digits(GContext *ctx, GRect bounds, const PlacedDigit *digits, size_t digit_count) {
   OpenEnd ends[MAX_OPEN_ENDS];
-  size_t end_count = 0;
+  const size_t end_count = prv_find_open_ends(ends, digits, digit_count);
 
-  // An end is open when no other stroke, of any digit, goes through it
-  for (size_t d = 0; d < count; d++) {
-    for (size_t i = 0; i < digits[d]->count; i++) {
-      const Stroke *s = &digits[d]->strokes[i];
-      if (prv_is_block(s)) {
-        continue;
-      }
-      for (int side = 0; side < 2; side++) {
-        const int16_t x = prv_to_left_half((side == 0) ? s->x1 : s->x2, is_hour[d]);
-        const int16_t y = (side == 0) ? s->y1 : s->y2;
+  for (size_t i = 0; i < end_count; i++) {
+    const OpenEnd *a = &ends[i];
+    prv_join_outer_end(ctx, bounds, a, digits, digit_count);
 
-        bool is_open = true;
-        for (size_t d2 = 0; d2 < count && is_open; d2++) {
-          for (size_t i2 = 0; i2 < digits[d2]->count && is_open; i2++) {
-            const Stroke *other = &digits[d2]->strokes[i2];
-            is_open = (other == s) || !prv_stroke_contains(other, is_hour[d2], x, y);
-          }
-        }
-        if (is_open && end_count < MAX_OPEN_ENDS) {
-          ends[end_count++] = (OpenEnd){ x, y, d, is_hour[d], prv_is_vertical(s), side == 0 };
-        }
+    for (size_t j = i + 1; j < end_count; j++) {
+      const OpenEnd *b = &ends[j];
+      if (prv_can_join(a, b)) {
+        prv_draw_join(ctx, bounds, a->point, a->digit->is_hour, b->point, b->digit->is_hour);
       }
-    }
-  }
-
-  for (size_t a = 0; a < end_count; a++) {
-    prv_join_outer_end(ctx, bounds, digits, is_hour, count, &ends[a]);
-
-    for (size_t b = a + 1; b < end_count; b++) {
-      const int16_t dx = abs(ends[a].x - ends[b].x);
-      const int16_t dy = abs(ends[a].y - ends[b].y);
-      const bool is_aligned = (dx == 0 || dy == 0);
-      if (ends[a].digit == ends[b].digit || !is_aligned || dx + dy > JOIN_DISTANCE) {
-        continue;
-      }
-      // The hours and the minutes only join where a vertical stroke meets a horizontal one
-      if (ends[a].is_hour != ends[b].is_hour && ends[a].is_vertical == ends[b].is_vertical) {
-        continue;
-      }
-      // Two vertical strokes side by side stay apart, e.g. the two 4s in 08:44
-      if (ends[a].is_vertical && ends[b].is_vertical) {
-        continue;
-      }
-
-      prv_draw_join(ctx, bounds, ends[a].x, ends[a].y, ends[a].is_hour,
-                    ends[b].x, ends[b].y, ends[b].is_hour);
     }
   }
 }

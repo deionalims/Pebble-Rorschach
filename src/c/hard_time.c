@@ -63,16 +63,16 @@ void draw_hard_time(GContext *ctx, GRect bounds, int hour, int minute) {
     minutes_left = (minute_right == 1) ? MINUTES_LEFT_LONG[minute_left] : MINUTES_LEFT[minute_left];
   }
 
-  const Digit *const digits[] = {
-    HOURS_LEFT[hour_left],
-    (hour_left == 1) ? HOURS_RIGHT_LONG[hour_right] : HOURS_RIGHT[hour_right],
-    minutes_left,
-    MINUTES_RIGHT[minute_right],
-  };
-  static const bool IS_HOUR[] = { true, true, false, false };
+  const Digit *hours_right = (hour_left == 1) ? HOURS_RIGHT_LONG[hour_right] : HOURS_RIGHT[hour_right];
 
+  const PlacedDigit digits[] = {
+    {HOURS_LEFT[hour_left], .is_hour = true},
+    {hours_right, .is_hour = true},
+    {minutes_left, .is_hour = false},
+    {MINUTES_RIGHT[minute_right], .is_hour = false},
+  };
   for (size_t i = 0; i < ARRAY_LENGTH(digits); i++) {
-    prv_draw_digit(ctx, bounds, digits[i], IS_HOUR[i]);
+    prv_draw_digit(ctx, bounds, digits[i].digit, digits[i].is_hour);
   }
-  join_open_ends(ctx, bounds, digits, IS_HOUR, ARRAY_LENGTH(digits));
+  join_digits(ctx, bounds, digits, ARRAY_LENGTH(digits));
 }

@@ -8,3 +8,9 @@ typedef struct {
   const Stroke *strokes;
   size_t count;
 } Digit;
+
+// One of the four digits of the current time
+typedef struct {
+  const Digit *digit;
+  bool is_hour;
+} PlacedDigit;
