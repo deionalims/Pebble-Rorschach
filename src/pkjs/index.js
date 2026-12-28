@@ -30,6 +30,12 @@ var clayConfig = [
         messageKey: 'InkEffect',
         label: 'Ink effect',
         defaultValue: true
+      },
+      {
+        type: 'toggle',
+        messageKey: 'DarkBackground',
+        label: 'Dark background',
+        defaultValue: false
       }
     ]
   },

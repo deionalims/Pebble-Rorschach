@@ -18,6 +18,7 @@ typedef struct {
   DateFormat date_format;
   bool ink_effect;
   Readability readability;
+  bool dark_background;  // white numbers on black
 } Settings;
 
 const Settings *get_settings(void);
