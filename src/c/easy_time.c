@@ -1,5 +1,5 @@
-#include "easy_digits.h"
-#include "number_base.h"
+#include "easy_time.h"
+#include "strokes.h"
 
 enum { L, R };     // columns: left, right
 enum { T, M, B };  // rows: top, middle, bottom
@@ -38,20 +38,21 @@ static void prv_draw_digit(GContext *ctx, GRect bounds, int digit, int16_t origi
                            const int16_t *cols, const int16_t *rows) {
   if (digit == 1) {
     const int16_t x = origin_x + (cols[L] + cols[R]) / 2;
-    rorschach_draw_box(ctx, bounds, x, rows[T], x, rows[B]);
+    draw_stroke_and_reflection(ctx, bounds, (Stroke){x, rows[T], x, rows[B]});
     return;
   }
 
   const EasyDigit *d = &EASY_DIGITS[digit];
   for (int i = 0; i < d->count; i++) {
     const EasyStroke s = d->strokes[i];
-    rorschach_draw_box(ctx, bounds,
-                       origin_x + cols[s.col1], rows[s.row1],
-                       origin_x + cols[s.col2], rows[s.row2]);
+    draw_stroke_and_reflection(ctx, bounds, (Stroke){
+      origin_x + cols[s.col1], rows[s.row1],
+      origin_x + cols[s.col2], rows[s.row2]
+    });
   }
 }
 
-void rorschach_draw_easy_time(GContext *ctx, GRect bounds, int hour, int minute) {
+void draw_easy_time(GContext *ctx, GRect bounds, int hour, int minute) {
   // Hours are read in the right half, minutes in the left half
   const int16_t half = bounds.size.w / 2;
   prv_draw_digit(ctx, bounds, hour / 10, half, TENS_X, HOUR_Y);

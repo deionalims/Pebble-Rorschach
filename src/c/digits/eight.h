@@ -1,18 +1,18 @@
 #pragma once
-#include "../number_base.h"
+#include "digit.h"
 
-static const RorschachSegment EIGHT_HOUR_RIGHT_SEGMENTS[] = {
-  {160, 30, 0, 30, 60, false, true},
+static const Stroke EIGHT_HOUR_ONES_STROKES[] = {
+  {160, 30, 190, 90},
 };
 
-static const RorschachSegment EIGHT_HOUR_RIGHT_LONG_SEGMENTS[] = {
-  {130, 30, 0, 30, 60, false, true},
+static const Stroke EIGHT_HOUR_ONES_AFTER_1_STROKES[] = {
+  {130, 30, 160, 90},
 };
 
-static const RorschachSegment EIGHT_MINUTE_RIGHT_SEGMENTS[] = {
-  {60, 110, 0, 30, 70, false, true},
+static const Stroke EIGHT_MINUTE_ONES_STROKES[] = {
+  {60, 110, 90, 180},
 };
 
-static const RorschachDigitData eight_hour_right = { EIGHT_HOUR_RIGHT_SEGMENTS, ARRAY_LENGTH(EIGHT_HOUR_RIGHT_SEGMENTS) };
-static const RorschachDigitData eight_hour_right_long = { EIGHT_HOUR_RIGHT_LONG_SEGMENTS, ARRAY_LENGTH(EIGHT_HOUR_RIGHT_LONG_SEGMENTS) };
-static const RorschachDigitData eight_minute_right = { EIGHT_MINUTE_RIGHT_SEGMENTS, ARRAY_LENGTH(EIGHT_MINUTE_RIGHT_SEGMENTS) };
+static const Digit eight_hour_ones = { EIGHT_HOUR_ONES_STROKES, ARRAY_LENGTH(EIGHT_HOUR_ONES_STROKES) };
+static const Digit eight_hour_ones_after_1 = { EIGHT_HOUR_ONES_AFTER_1_STROKES, ARRAY_LENGTH(EIGHT_HOUR_ONES_AFTER_1_STROKES) };
+static const Digit eight_minute_ones = { EIGHT_MINUTE_ONES_STROKES, ARRAY_LENGTH(EIGHT_MINUTE_ONES_STROKES) };

@@ -7,5 +7,7 @@
 
 #define BOLD_STROKE_WIDTH 20  // keep it even
 
-int16_t rorschach_bold_x(int16_t x);
-int16_t rorschach_bold_y(int16_t y, bool is_hour);
+void set_bold_layout(bool enabled);
+
+// Where to draw a point of the files in digits/. Without the bold layout, it doesn't move.
+GPoint apply_layout(GPoint point, bool is_hour);

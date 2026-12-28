@@ -10,6 +10,8 @@
 #define SEVEN_X      180
 #define BOLD_SEVEN_X 188
 
+static bool s_enabled = false;
+
 // New distance from the vertical center line, for each original distance.
 // Both halves of the screen use it, so the symmetry is preserved.
 static const int16_t BOLD_DISTANCE[] = {
@@ -25,7 +27,7 @@ static const int16_t BOLD_DISTANCE[] = {
   88,  //  90: outer column (x = 10 / 190)
 };
 
-int16_t rorschach_bold_x(int16_t x) {
+static int16_t prv_bold_x(int16_t x) {
   if (x == SEVEN_X) {
     return BOLD_SEVEN_X;
   }
@@ -37,9 +39,20 @@ int16_t rorschach_bold_x(int16_t x) {
   return (x < CENTER_X) ? CENTER_X - BOLD_DISTANCE[i] : CENTER_X + BOLD_DISTANCE[i];
 }
 
-int16_t rorschach_bold_y(int16_t y, bool is_hour) {
+static int16_t prv_bold_y(int16_t y, bool is_hour) {
   if (is_hour) {
     return y - ((y <= 40) ? BOLD_SHIFT_Y_OUTER : BOLD_SHIFT_Y);
   }
   return y + ((y >= 170) ? BOLD_SHIFT_Y_OUTER : BOLD_SHIFT_Y);
+}
+
+void set_bold_layout(bool enabled) {
+  s_enabled = enabled;
+}
+
+GPoint apply_layout(GPoint point, bool is_hour) {
+  if (!s_enabled) {
+    return point;
+  }
+  return GPoint(prv_bold_x(point.x), prv_bold_y(point.y, is_hour));
 }
