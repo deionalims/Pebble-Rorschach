@@ -7,7 +7,6 @@
 #include "settings.h"
 #include "strokes.h"
 
-#define DEBUG_GRID false
 #define INK_STROKE_WIDTH 12  // keep it even
 
 static Window *s_window;
@@ -53,10 +52,6 @@ static void prv_draw_canvas(Layer *layer, GContext *ctx) {
 
   graphics_context_set_fill_color(ctx, GColorWhite);
   graphics_fill_rect(ctx, bounds, 0, GCornerNone);
-
-#if DEBUG_GRID
-  draw_debug_grid(ctx, bounds, 10);
-#endif
 
   prv_draw_time(ctx, bounds, settings);
   draw_date(ctx, bounds, &s_current_time, settings->date_format);

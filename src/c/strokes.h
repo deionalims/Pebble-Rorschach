@@ -18,5 +18,3 @@ void set_stroke_width(int16_t width);  // even number
 
 // Every stroke is drawn twice, to make the picture symmetrical
 void draw_stroke_and_reflection(GContext *ctx, GRect bounds, Stroke stroke);
-
-void draw_debug_grid(GContext *ctx, GRect bounds, int16_t step);

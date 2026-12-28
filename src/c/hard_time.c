@@ -23,54 +23,61 @@ static void prv_draw_digit(GContext *ctx, GRect bounds, const Digit *digit, bool
   }
 }
 
-void draw_hard_time(GContext *ctx, GRect bounds, int hour, int minute) {
-  const int hour_left = hour / 10;
-  const int hour_right = hour % 10;
-  const int minute_left = minute / 10;
-  const int minute_right = minute % 10;
+static const Digit *const HOUR_TENS[] = {
+  &zero_hour_tens, &one_hour_tens, &two_hour_tens,
+};
 
-  static const Digit *const HOURS_LEFT[3] = {
-    &zero_hour_left, &one_hour_left, &two_hour_left
-  };
+static const Digit *const HOUR_ONES[] = {
+  &zero_hour_ones, &one_hour_ones, &two_hour_ones,
+  &three_hour_ones, &four_hour_ones, &five_hour_ones,
+  &six_hour_ones, &seven_hour_ones, &eight_hour_ones,
+  &nine_hour_ones,
+};
 
-  static const Digit *const HOURS_RIGHT[10] = {
-    &zero_hour_right, &one_hour_right, &two_hour_right, &three_hour_right, &four_hour_right,
-    &five_hour_right, &six_hour_right, &seven_hour_right, &eight_hour_right, &nine_hour_right
-  };
-  static const Digit *const HOURS_RIGHT_LONG[10] = {
-    &zero_hour_right_long, &one_hour_right, &two_hour_right_long, &three_hour_right_long, &four_hour_right_long,
-    &five_hour_right_long, &six_hour_right_long, &seven_hour_right_long, &eight_hour_right_long, &nine_hour_right_long
-  };
+// The 1 is narrow: the digit next to it moves closer or gets wider
+static const Digit *const HOUR_ONES_AFTER_1[] = {
+  &zero_hour_ones_after_1, &one_hour_ones, &two_hour_ones_after_1,
+  &three_hour_ones_after_1, &four_hour_ones_after_1, &five_hour_ones_after_1,
+  &six_hour_ones_after_1, &seven_hour_ones_after_1, &eight_hour_ones_after_1,
+  &nine_hour_ones_after_1,
+};
 
-  static const Digit *const MINUTES_LEFT[6] = {
-    &zero_minute_left, &one_minute_left, &two_minute_left,
-    &three_minute_left, &four_minute_left, &five_minute_left
-  };
-  static const Digit *const MINUTES_LEFT_LONG[6] = {
-    &zero_minute_left_long, &one_minute_left, &two_minute_left_long,
-    &three_minute_left_long, &four_minute_left_long, &five_minute_left_long
-  };
+static const Digit *const MINUTE_TENS[] = {
+  &zero_minute_tens, &one_minute_tens, &two_minute_tens,
+  &three_minute_tens, &four_minute_tens, &five_minute_tens,
+};
 
-  static const Digit *const MINUTES_RIGHT[10] = {
-    &zero_minute_right, &one_minute_right, &two_minute_right, &three_minute_right, &four_minute_right,
-    &five_minute_right, &six_minute_right, &seven_minute_right, &eight_minute_right, &nine_minute_right
-  };
+static const Digit *const MINUTE_TENS_BEFORE_1[] = {
+  &zero_minute_tens_before_1, &one_minute_tens, &two_minute_tens_before_1,
+  &three_minute_tens_before_1, &four_minute_tens_before_1, &five_minute_tens_before_1,
+};
 
-  const Digit *minutes_left;
-  if (minute_left == 2 && (minute_right == 4 || minute_right == 7)) {
-    minutes_left = &two_minute_left_bis;
-  } else {
-    minutes_left = (minute_right == 1) ? MINUTES_LEFT_LONG[minute_left] : MINUTES_LEFT[minute_left];
+static const Digit *const MINUTE_ONES[] = {
+  &zero_minute_ones, &one_minute_ones, &two_minute_ones,
+  &three_minute_ones, &four_minute_ones, &five_minute_ones,
+  &six_minute_ones, &seven_minute_ones, &eight_minute_ones,
+  &nine_minute_ones,
+};
+
+static const Digit *prv_get_hour_ones(int tens, int ones) {
+  return (tens == 1) ? HOUR_ONES_AFTER_1[ones] : HOUR_ONES[ones];
+}
+
+static const Digit *prv_get_minute_tens(int tens, int ones) {
+  if (tens == 2 && (ones == 4 || ones == 7)) {
+    return &two_minute_tens_before_4_or_7;
   }
+  return (ones == 1) ? MINUTE_TENS_BEFORE_1[tens] : MINUTE_TENS[tens];
+}
 
-  const Digit *hours_right = (hour_left == 1) ? HOURS_RIGHT_LONG[hour_right] : HOURS_RIGHT[hour_right];
-
+void draw_hard_time(GContext *ctx, GRect bounds, int hour, int minute) {
   const PlacedDigit digits[] = {
-    {HOURS_LEFT[hour_left], .is_hour = true},
-    {hours_right, .is_hour = true},
-    {minutes_left, .is_hour = false},
-    {MINUTES_RIGHT[minute_right], .is_hour = false},
+    {HOUR_TENS[hour / 10], .is_hour = true},
+    {prv_get_hour_ones(hour / 10, hour % 10), .is_hour = true},
+    {prv_get_minute_tens(minute / 10, minute % 10), .is_hour = false},
+    {MINUTE_ONES[minute % 10], .is_hour = false},
   };
+
   for (size_t i = 0; i < ARRAY_LENGTH(digits); i++) {
     prv_draw_digit(ctx, bounds, digits[i].digit, digits[i].is_hour);
   }

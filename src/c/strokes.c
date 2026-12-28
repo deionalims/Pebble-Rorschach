@@ -25,35 +25,3 @@ void draw_stroke_and_reflection(GContext *ctx, GRect bounds, Stroke s) {
   prv_draw_stroke(ctx, bounds, s);
   prv_draw_stroke(ctx, bounds, reflection);
 }
-
-void draw_debug_grid(GContext *ctx, GRect bounds, int16_t step) {
-  const int16_t w = bounds.size.w;
-  const int16_t h = bounds.size.h;
-  const int16_t cx = w / 2;
-  const int16_t cy = h / 2;
-
-  graphics_context_set_stroke_color(ctx, GColorLightGray);
-  graphics_context_set_stroke_width(ctx, 1);
-
-  for (int16_t dx = step; cx - dx >= 0 || cx + dx < w; dx += step) {
-    if (cx - dx >= 0) {
-      graphics_draw_line(ctx, GPoint(cx - dx, 0), GPoint(cx - dx, h - 1));
-    }
-    if (cx + dx < w) {
-      graphics_draw_line(ctx, GPoint(cx + dx, 0), GPoint(cx + dx, h - 1));
-    }
-  }
-
-  for (int16_t dy = step; cy - dy >= 0 || cy + dy < h; dy += step) {
-    if (cy - dy >= 0) {
-      graphics_draw_line(ctx, GPoint(0, cy - dy), GPoint(w - 1, cy - dy));
-    }
-    if (cy + dy < h) {
-      graphics_draw_line(ctx, GPoint(0, cy + dy), GPoint(w - 1, cy + dy));
-    }
-  }
-
-  graphics_context_set_stroke_color(ctx, GColorRed);
-  graphics_draw_line(ctx, GPoint(cx, 0), GPoint(cx, h - 1));
-  graphics_draw_line(ctx, GPoint(0, cy), GPoint(w - 1, cy));
-}
