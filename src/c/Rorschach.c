@@ -4,6 +4,7 @@
 #include "easy_time.h"
 #include "hard_time.h"
 #include "ink_effect.h"
+#include "invert_colors.h"
 #include "settings.h"
 #include "strokes.h"
 
@@ -56,6 +57,11 @@ static void prv_draw_canvas(Layer *layer, GContext *ctx) {
   prv_draw_time(ctx, bounds, settings);
   draw_date(ctx, bounds, &s_current_time, settings->date_format);
   draw_battery_gauge(ctx, bounds);
+
+  // Everything above is drawn in black on white: the dark background swaps the finished picture
+  if (settings->dark_background) {
+    invert_colors(ctx, bounds);
+  }
 }
 
 static void prv_minute_changed(struct tm *time, TimeUnits units_changed) {

@@ -7,12 +7,14 @@ enum {
   KEY_DATE_FORMAT = 2,
   KEY_INK_EFFECT = 3,
   KEY_READABILITY = 4,
+  KEY_DARK_BACKGROUND = 5,
 };
 
 static Settings s_settings = {
   .date_format = DATE_FORMAT_DMY,
   .ink_effect = true,
   .readability = READABILITY_HARD,
+  .dark_background = false,
 };
 
 static void (*s_on_change)(void);
@@ -40,6 +42,9 @@ void load_settings(void) {
   if (persist_exists(KEY_READABILITY) && prv_is_readability(persist_read_int(KEY_READABILITY))) {
     s_settings.readability = persist_read_int(KEY_READABILITY);
   }
+  if (persist_exists(KEY_DARK_BACKGROUND)) {
+    s_settings.dark_background = persist_read_bool(KEY_DARK_BACKGROUND);
+  }
 }
 
 // The settings page sends lists as strings, the pebble command can send integers
@@ -64,6 +69,12 @@ static void prv_message_received(DictionaryIterator *message, void *context) {
   if (readability && prv_is_readability(prv_tuple_to_int(readability))) {
     s_settings.readability = prv_tuple_to_int(readability);
     persist_write_int(KEY_READABILITY, s_settings.readability);
+  }
+
+  const Tuple *dark_background = dict_find(message, MESSAGE_KEY_DarkBackground);
+  if (dark_background) {
+    s_settings.dark_background = dark_background->value->int32 != 0;
+    persist_write_bool(KEY_DARK_BACKGROUND, s_settings.dark_background);
   }
 
   s_on_change();
