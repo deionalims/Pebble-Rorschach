@@ -4,6 +4,8 @@
 // How the digits join:
 //  1. Two open ends of different digits join when they are close, e.g. 22:49.
 //     Vertical strokes that are side by side stay apart, e.g. the two 4s in 08:44.
+//     Horizontal strokes that are one above the other, a full JOIN_DISTANCE apart, stay apart too,
+//     e.g. the bottom of the 2 and the middle of the 3 in 10:23.
 //     The hours and the minutes only join where a vertical stroke meets a horizontal one,
 //     so 02:20 stays apart.
 //  2. In the outer column, a vertical open end also joins the hour or minute stroke it points at,
@@ -114,7 +116,9 @@ static bool prv_can_join(const OpenEnd *a, const OpenEnd *b) {
     return a->is_vertical != b->is_vertical;
   }
   const bool are_side_by_side = a->is_vertical && b->is_vertical;
-  return !are_side_by_side;
+  const bool are_stacked = !a->is_vertical && !b->is_vertical &&
+                           abs(a->point.y - b->point.y) >= JOIN_DISTANCE;
+  return !are_side_by_side && !are_stacked;
 }
 
 // Rule 2
