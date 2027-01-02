@@ -70,12 +70,21 @@ static const Digit *prv_get_minute_tens(int tens, int ones) {
   return (ones == 1) ? MINUTE_TENS_BEFORE_1[tens] : MINUTE_TENS[tens];
 }
 
+static const Digit *prv_get_minute_ones(int hour, int ones) {
+  // The bottom line of the 3, 5 and 9 after a 1 would close the top of the 4, which would look like a 9
+  const bool closes_four = hour == 13 || hour == 15 || hour == 19;
+  if (ones == 4 && closes_four) {
+    return &four_minute_ones_short;
+  }
+  return MINUTE_ONES[ones];
+}
+
 void draw_hard_time(GContext *ctx, GRect bounds, int hour, int minute) {
   const PlacedDigit digits[] = {
     {HOUR_TENS[hour / 10], .is_hour = true},
     {prv_get_hour_ones(hour / 10, hour % 10), .is_hour = true},
     {prv_get_minute_tens(minute / 10, minute % 10), .is_hour = false},
-    {MINUTE_ONES[minute % 10], .is_hour = false},
+    {prv_get_minute_ones(hour, minute % 10), .is_hour = false},
   };
 
   for (size_t i = 0; i < ARRAY_LENGTH(digits); i++) {
