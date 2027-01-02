@@ -14,7 +14,7 @@ static const Stroke FOUR_HOUR_ONES_AFTER_1_STROKES[] = {
 };
 
 static const Stroke FOUR_MINUTE_TENS_STROKES[] = {
-  {10, 110, 10, 140},
+  {10, 90, 10, 140},
   {10, 140, 60, 140},
   {40, 110, 40, 170},
 };
@@ -26,7 +26,7 @@ static const Stroke FOUR_MINUTE_TENS_BEFORE_1_STROKES[] = {
 };
 
 static const Stroke FOUR_MINUTE_ONES_STROKES[] = {
-  {60, 110, 60, 150},
+  {60, 90, 60, 150},
   {60, 150, 100, 150},
   {90, 110, 90, 190},
 };
